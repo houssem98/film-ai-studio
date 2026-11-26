@@ -79,3 +79,9 @@
 
 ## 2026-11-26T18:31Z · design · L1
 - User reversed the tick-12 waiver: "make license check like original one with ComfyUI, Wan, LTX, Hunyuan, OpenMontage, IV Studio". L1 assert restored verbatim, `approved:` line removed; esc (per-component legal adoption) stands. G5/ComfyUI path unchanged.
+
+## 2026-11-26T18:40Z · tick 14 · R7
+- Test-first: tests/gates/r7.test.ts (120 BPM clicks, 20s) + tests/holdout/r7.holdout.test.ts (97/143 BPM over seeded pink noise amp 0.1 = −20 dB re click peak). Interface pinned: `detectBeats(file) → Promise<seconds[]>`; one-to-one greedy match ±30 ms; matched ≥ 0.95, extra/truth ≤ 0.05. Holdout written before beats.ts exists — frozen now.
+- Fixture check before freezing found `adelay`+`atrim` shifted clicks to 0.047s and cut 120 BPM to 19.80s → offset moved into the aevalsrc expression; truth cutoff `< DUR−0.01` so the real 19.97s click at 143 BPM isn't scored as an extra. Re-verified: clicks at 0.250/0.750…, all files 20.000s.
+- Gate `npx vitest run tests/gates/r7.test.ts tests/holdout/r7.holdout.test.ts` RED as required: module missing. New failure mode: adelay/atrim on lavfi aevalsrc drops leading samples — verify generated fixtures by sample, not by filter intent.
+- Next: R7 implementation (server/services/beats.ts#detectBeats).
