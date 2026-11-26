@@ -200,9 +200,8 @@ flowchart TD
 
 - [ ] L1 · License + repo verification · deps: — · gate: `npx vitest run tests/gates/l1.test.ts`
   - files: docs/LICENSES.md, tests/gates/l1.test.ts
-  - assert: docs/LICENSES.md records the Gemini-only decision and has one row each for Gemini API terms, MediaPipe + face_landmarker model, Real-ESRGAN code + weights; every row has an https source fetched this tick, a license id, and commercial ∈ {yes, no, review}
+  - assert: docs/LICENSES.md has one row each for ComfyUI, Wan 2.2, LTX weights, HunyuanVideo, OpenMontage, IV Studio, MediaPipe + face_landmarker model, Real-ESRGAN code + weights; every row has an https source fetched this tick, a license id, and commercial ∈ {yes, no, review}
   - esc: adoption decisions per component (legal)
-  - approved: 2026-11-26 user in chat — "for license check, don't worry it's all about gemini" / "do whatever you find convenient". Generation is Gemini-only; per-component legal review waived. Rows dropped from the assert (not adopted): ComfyUI, Wan 2.2, LTX weights, HunyuanVideo, OpenMontage, IV Studio.
 - [ ] G1 · Provider interface + mock provider · deps: T00 · gate: `npx vitest run tests/gates/g1.test.ts`
   - files: server/services/gen/provider.ts#GenerationProvider, server/services/gen/mock.ts, tests/gates/g1.test.ts
   - assert: mock.submit(spec) → mp4 at spec aspect + duration (ffprobe exact); same spec + seed → same sha256; config default provider === 'mock'

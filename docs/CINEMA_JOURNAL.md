@@ -76,3 +76,6 @@
 - Implemented `watermark` template: escaped title, 0.7-opacity sans at 2.4% of the short side, top-right anchored inside safe margins. Gate `npx vitest run tests/gates/r6.test.ts` GREEN 3/3; tsc 0; suite 8 files / 29 tests; gate-guard clean; roadmap-check 0. R6 closed.
 - Not in MOTION_TEMPLATES picker (same as cinematic_caption) — R8 wires both. No new failure mode.
 - Next: R7 (test-first; gate + holdout).
+
+## 2026-11-26T18:31Z · design · L1
+- User reversed the tick-12 waiver: "make license check like original one with ComfyUI, Wan, LTX, Hunyuan, OpenMontage, IV Studio". L1 assert restored verbatim, `approved:` line removed; esc (per-component legal adoption) stands. G5/ComfyUI path unchanged.
