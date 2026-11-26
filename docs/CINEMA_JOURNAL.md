@@ -148,3 +148,8 @@
 - Implemented gen/veo.ts `createVeoProvider(client)`: generateVideos (veo-3.0-generate-001 default, aspect, duration clamped 4–8 s, seed) → poll getVideosOperation → files.download into outDir; every call wrapped in now-exported gemini.ts `withRetry`; RAI-filtered → error names the reasons; 1:1 rejected. `registerGenerationProvider` seam in worker.ts. Veo is NOT registered by default — no paid path exists before G6 cap + H1.
 - Gate `npx vitest run tests/gates/g4.test.ts` GREEN 4/4 (2.2s); tsc 0; suite 15 files / 63 tests; gate-guard clean; roadmap-check 0. G4 closed.
 - Unverified: model id + 4–8 s range from SDK docs, not a live call (H1). No new failure mode. Next: per scheduler.
+
+## 2026-11-26T19:24Z · tick 27 · G5
+- Test-first: tests/gates/g5.test.ts pins `createComfyProvider({baseUrl, pollMs})` (gen/comfyui.ts), `GenSpec.refImage` (local path → POST /upload/image), template gen/workflows/wan22_i2v.json. Local node:http ComfyUI stub: exact call order upload → /prompt → /history ×2 → /view, mp4 bytes stored in outDir; walks template ∥ posted graph → exactly the 6 placeholders, none left, values = prompt, uploaded name, seed, w·16 == h·9, frames = 4n+1 (Wan length rule); /prompt 500 → >1 attempts and job failed (worker enqueue direct, refImage not API-exposed yet).
+- Gate `npx vitest run tests/gates/g5.test.ts` RED as required: 3/3 (comfyui.ts + workflow missing). tsc red until refImage lands. No new failure mode.
+- Next: G5 implementation.
