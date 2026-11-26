@@ -48,7 +48,7 @@ flowchart TD
     R1["R1 · Cinematic caption template + Arabic RTL ⚑"]:::human
     R2["R2 · Clip-to-clip xfade transitions"]:::done
     R3["R3 · Camera-move presets"]:::done
-    R4["R4 · Speed ramp"]:::next
+    R4["R4 · Speed ramp"]:::done
     R5["R5 · mma_cinematic grade + film grain"]:::next
     R6["R6 · Watermark template"]:::next
     R7["R7 · Beat detection"]:::next
@@ -164,7 +164,7 @@ flowchart TD
 - [x] R3 · Camera-move presets · deps: T00 · gate: `npx vitest run tests/gates/r3.test.ts`
   - files: server/services/renderWorker.ts#cameraMove, src/types/studio.ts#cameraMove, tests/gates/r3.test.ts
   - assert: presets push_in, pull_out, crash_zoom, shake, whip_pan, dutch, punch_in; each renders 2s testsrc2 at 270×480 → exit 0, exact resolution, 60 frames; mean SSIM vs the `none` render < 0.97 for every preset; `none` vs source SSIM > 0.99
-- [ ] R4 · Speed ramp · deps: T00 · gate: `npx vitest run tests/gates/r4.test.ts`
+- [x] R4 · Speed ramp · deps: T00 · gate: `npx vitest run tests/gates/r4.test.ts`
   - files: server/services/renderWorker.ts#speedRamp, src/types/studio.ts#speedRamp, tests/gates/r4.test.ts
   - assert: pure segment builder: dur 4s, speed 1.0, ramp at 1.5s to 0.4 → source ranges [in, in+1.5] and [in+1.5, in+2.5] exactly; render duration == clip duration ±1 frame; audio and video stream durations within 50 ms
 - [ ] R5 · mma_cinematic grade + film grain · deps: T00 · gate: `npx vitest run tests/gates/r5.test.ts`

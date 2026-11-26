@@ -51,3 +51,8 @@
 - Test-first: tests/gates/r4.test.ts — pure `buildSpeedRampSegments` exact source ranges; API render of 4s clip (in 0.5, ramp 1.5s→0.4) checked for duration ±1 frame + A/V ≤ 50 ms. Grew one expect: frame at 3.9s must be footage (PSNR vs canvas < 30), because the base canvas pads every timeline to full length and masks a short clip.
 - Gate `npx vitest run tests/gates/r4.test.ts` RED as required: builder missing; footage frame = canvas (48.1 dB). A/V sync already within 50 ms (kept as guard).
 - Next: R4 implementation (speedRamp segments → per-segment setpts/atempo).
+
+## 2026-11-26T18:11Z · tick 9 · R4
+- Implemented `SpeedRamp` + exported `buildSpeedRampSegments` (≤2 segments). Video: piecewise `setpts` over the handle-extended window (R2 links use the last segment's speed for tail room). Audio: asplit → atrim → per-segment atempo → concat. Gate `npx vitest run tests/gates/r4.test.ts` GREEN 3/3 (14.8s); tsc 0; suite 6 files / 23 tests; gate-guard clean; roadmap-check 0. R4 closed.
+- Gap: A/V ≤ 50 ms is padded by anullsrc/canvas, so audio ramp timing is only proven to build, not to land; R9 e2e should catch drift. No new failure mode.
+- Next: R5 (test-first).

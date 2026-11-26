@@ -258,6 +258,11 @@ export type CameraMove =
   | 'dutch'
   | 'punch_in';
 
+export interface SpeedRamp {
+  atSeconds: number;
+  speed: number;
+}
+
 export interface ClipProperties {
   volume: number;
   fadeInSeconds: number;
@@ -265,6 +270,7 @@ export interface ClipProperties {
   transition: TransitionType;
   opacity: number;
   speed?: number;
+  speedRamp?: SpeedRamp;
   smoothSlowMo?: boolean;
   fitMode?: FitMode;
   cameraMove?: CameraMove;

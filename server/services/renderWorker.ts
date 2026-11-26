@@ -9,6 +9,7 @@ import type {
   MediaAsset,
   RenderJob,
   RenderJobStatus,
+  SpeedRamp,
   TimelineClip,
   TimelineTrack,
   TransitionType,
@@ -219,6 +220,27 @@ function formatSrtTime(sec: number): string {
   const ms = Math.round((safe - Math.floor(safe)) * 1000);
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
 }
+
+// Timeline [0, dur) played at `speed`, switching to `ramp.speed` at `ramp.atSeconds` (timeline time).
+export function buildSpeedRampSegments(sourceIn: number, dur: number, speed: number, ramp?: SpeedRamp) {
+  const seg = (sourceStart: number, duration: number, s: number) => ({
+    sourceStart,
+    sourceEnd: sourceStart + duration * s,
+    duration,
+    speed: s,
+  });
+  if (!ramp || !(ramp.atSeconds > 0 && ramp.atSeconds < dur)) return [seg(sourceIn, dur, speed)];
+  const first = seg(sourceIn, ramp.atSeconds, speed);
+  return [first, seg(first.sourceEnd, dur - ramp.atSeconds, Math.min(2.0, Math.max(0.25, ramp.speed)))];
+}
+
+const clipSegments = (clip: TimelineClip) =>
+  buildSpeedRampSegments(
+    Math.max(0, clip.sourceInSeconds),
+    clip.durationSeconds,
+    clipSpeed(clip),
+    clip.properties?.speedRamp,
+  );
 
 function buildAtempoFilters(speed: number): string[] {
   const safe = Math.min(2.0, Math.max(0.25, speed));
@@ -673,10 +695,8 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
       if (!spec || !isFootage(a) || !isFootage(b) || a.clip.trackId !== b.clip.trackId) continue;
       if (Math.abs(a.clip.startOnTimelineSeconds + a.clip.durationSeconds - b.clip.startOnTimelineSeconds) > 1 / fps) continue;
       const headRoom = b.assetType === 'video' ? Math.max(0, b.clip.sourceInSeconds) / clipSpeed(b.clip) : Infinity;
-      const tailRoom =
-        a.assetType === 'video'
-          ? ((a.sourceDuration ?? 0) - Math.max(0, a.clip.sourceInSeconds)) / clipSpeed(a.clip) - a.clip.durationSeconds
-          : Infinity;
+      const aEnd = clipSegments(a.clip).at(-1)!;
+      const tailRoom = a.assetType === 'video' ? ((a.sourceDuration ?? 0) - aEnd.sourceEnd) / aEnd.speed : Infinity;
       const d = Math.min(spec.duration, 2 * headRoom, 2 * tailRoom, a.clip.durationSeconds, b.clip.durationSeconds);
       if (d < 2 / fps) continue;
       tailExt[i] = d / 2;
@@ -727,15 +747,29 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
           ffmpegArgs.push('-loop', '1', '-t', len.toFixed(3), '-i', item.assetPath!);
         } else {
           const speed = clipSpeed(clip);
-          const sourceIn = Math.max(0, clip.sourceInSeconds - head * speed);
-          ffmpegArgs.push('-ss', sourceIn.toFixed(3), '-t', Math.max(0.1, len * speed).toFixed(3), '-i', item.assetPath!);
-          if (Math.abs(speed - 1) >= 0.01) {
+          const ramp = clip.properties?.speedRamp;
+          const segs = buildSpeedRampSegments(
+            Math.max(0, clip.sourceInSeconds - head * speed),
+            len,
+            speed,
+            ramp && { atSeconds: head + ramp.atSeconds, speed: ramp.speed },
+          );
+          const [s0, s1] = segs;
+          const span = segs.at(-1)!.sourceEnd - s0.sourceStart;
+          ffmpegArgs.push('-ss', s0.sourceStart.toFixed(3), '-t', Math.max(0.1, span).toFixed(3), '-i', item.assetPath!);
+          if (s1) {
+            const cut = (s0.sourceEnd - s0.sourceStart).toFixed(4);
+            leadFilters.push(
+              'setpts=PTS-STARTPTS',
+              `setpts='if(lt(T,${cut}),T/${s0.speed},${s0.duration.toFixed(4)}+(T-${cut})/${s1.speed})/TB'`,
+            );
+          } else if (Math.abs(speed - 1) >= 0.01) {
             leadFilters.push(`setpts=${(1 / speed).toFixed(4)}*(PTS-STARTPTS)`);
-            if (speed < 0.95 && clip.properties?.smoothSlowMo) {
-              leadFilters.push(`minterpolate=fps=${fps}:mi_mode=blend`);
-            }
           } else {
             leadFilters.push('setpts=PTS-STARTPTS');
+          }
+          if (segs.some((s) => s.speed < 0.95) && clip.properties?.smoothSlowMo) {
+            leadFilters.push(`minterpolate=fps=${fps}:mi_mode=blend`);
           }
         }
 
@@ -804,8 +838,9 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
       const idx = inputIndex++;
       const sourceIn = Math.max(0, clip.sourceInSeconds);
       const dur = Math.max(0.1, clip.durationSeconds);
-      const speed = ac.isVideoSource ? Math.min(2.0, Math.max(0.25, clip.properties?.speed ?? 1)) : 1;
-      const srcDuration = Math.max(0.1, dur * speed);
+      const speed = ac.isVideoSource ? clipSpeed(clip) : 1;
+      const segs = buildSpeedRampSegments(sourceIn, dur, speed, ac.isVideoSource ? clip.properties?.speedRamp : undefined);
+      const srcDuration = Math.max(0.1, segs.at(-1)!.sourceEnd - sourceIn);
       const delayMs = Math.max(0, Math.round(clip.startOnTimelineSeconds * 1000));
       const vol = Math.min(2, Math.max(0, clip.properties?.volume ?? 1));
       const fadeIn = Math.min(dur / 2, Math.max(0, clip.properties?.fadeInSeconds ?? 0));
@@ -813,7 +848,6 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
 
       ffmpegArgs.push('-ss', sourceIn.toFixed(3), '-t', srcDuration.toFixed(3), '-i', ac.assetPath);
 
-      const tempoFilters = buildAtempoFilters(speed);
       const fadeChain: string[] = [];
       if (fadeIn > 0.02) fadeChain.push(`afade=t=in:st=0:d=${fadeIn.toFixed(2)}`);
       if (fadeOut > 0.02) {
@@ -821,12 +855,22 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
           `afade=t=out:st=${Math.max(0, dur - fadeOut).toFixed(2)}:d=${fadeOut.toFixed(2)}`,
         );
       }
-      const tempoStr = tempoFilters.length > 0 ? `,${tempoFilters.join(',')}` : '';
+      const tempo = (s: number) => buildAtempoFilters(s).map((f) => `,${f}`).join('');
       const fadeStr = fadeChain.length > 0 ? `,${fadeChain.join(',')}` : '';
       const outLbl = `[aud${i}]`;
-      filterParts.push(
-        `[${idx}:a]asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo${tempoStr},volume=${vol.toFixed(2)}${fadeStr},adelay=${delayMs}|${delayMs}${outLbl}`,
-      );
+      const pre = `[${idx}:a]asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo`;
+      const post = `volume=${vol.toFixed(2)}${fadeStr},adelay=${delayMs}|${delayMs}${outLbl}`;
+      if (segs.length === 1) {
+        filterParts.push(`${pre}${tempo(speed)},${post}`);
+      } else {
+        const cut = (segs[0].sourceEnd - segs[0].sourceStart).toFixed(4);
+        filterParts.push(
+          `${pre},asplit=2[as${i}a][as${i}b]`,
+          `[as${i}a]atrim=end=${cut},asetpts=PTS-STARTPTS${tempo(segs[0].speed)}[ar${i}a]`,
+          `[as${i}b]atrim=start=${cut},asetpts=PTS-STARTPTS${tempo(segs[1].speed)}[ar${i}b]`,
+          `[ar${i}a][ar${i}b]concat=n=2:v=0:a=1,${post}`,
+        );
+      }
 
       if (ac.trackType === 'narration') {
         narrationMixLabels.push(outLbl);
