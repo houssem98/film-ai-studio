@@ -159,3 +159,8 @@
 - Gate `npx vitest run tests/gates/g5.test.ts` GREEN 3/3 (8.3s, retries real-delayed); tsc 0; suite 16 files / 66 tests; gate-guard clean; roadmap-check 0. G5 closed.
 - Unverified vs a live ComfyUI: node class/model file names (H1). Security note: refImage is a raw local path — API never accepts it (parseShot drops it); C1 must resolve it from an owned asset id only.
 - Next: per scheduler.
+
+## 2026-11-26T19:32Z · tick 29 · G6
+- Test-first: tests/gates/g6.test.ts pins `config.generationSpendCapUsd` (env GENERATION_SPEND_CAP_USD, default 0), `GenerationProvider.costPerSecondUsd`, usage event `generation_seconds` (amount = seconds, meta.provider). Counting fake `paid` provider (USD 0.5/s), cap USD 5: owner A 2×4 s → completed; +4 s → 402, no jobs, 0 provider calls; owner B (auth/switch) 4 s → completed; exactly 3 usage rows [owner, 4, 'paid'].
+- Gate `npx vitest run tests/gates/g6.test.ts` RED as required 3/4: cap undefined; over-cap shot ran (202, 1 call); 0 usage rows. Per-owner check green by construction. tsc red until costPerSecondUsd lands. No new failure mode.
+- Next: G6 implementation.
