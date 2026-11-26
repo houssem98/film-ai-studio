@@ -65,7 +65,7 @@ flowchart TD
     G2["G2 · generation_jobs queue + API"]:::done
     G3["G3 · ShotSpec + camera prompt library"]:::done
     G4["G4 · Veo adapter (contract)"]:::done
-    G5["G5 · ComfyUI adapter + Wan 2.2 I2V workflow contract"]:::next
+    G5["G5 · ComfyUI adapter + Wan 2.2 I2V workflow contract"]:::done
     G6["G6 · Spend cap"]:::next
     H1["H1 · Real-provider smoke (Gemini director, 1 Veo shot, 1 Wan shot) ⚑"]:::todo
   end
@@ -216,7 +216,7 @@ flowchart TD
 - [x] G4 · Veo adapter (contract) · deps: G2, G3 · gate: `npx vitest run tests/gates/g4.test.ts`
   - files: server/services/gen/veo.ts, tests/gates/g4.test.ts
   - assert: stubbed @google/genai: submit → poll → download stored; 429 retried via withRetry; safety-blocked → job `failed` with reason surfaced; zero real network calls
-- [ ] G5 · ComfyUI adapter + Wan 2.2 I2V workflow contract · deps: G2, G3 · gate: `npx vitest run tests/gates/g5.test.ts`
+- [x] G5 · ComfyUI adapter + Wan 2.2 I2V workflow contract · deps: G2, G3 · gate: `npx vitest run tests/gates/g5.test.ts`
   - files: server/services/gen/comfyui.ts, server/services/gen/workflows/wan22_i2v.json, tests/gates/g5.test.ts
   - assert: local stub server: POST /prompt → poll /history/{id} → GET /view → mp4 stored; every placeholder (prompt, image, seed, frames, width, height) substituted, no `{{` left; stub 500 → retried then `failed`
 - [ ] G6 · Spend cap · deps: G2 · gate: `npx vitest run tests/gates/g6.test.ts`

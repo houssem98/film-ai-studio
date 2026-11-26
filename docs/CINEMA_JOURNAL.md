@@ -153,3 +153,9 @@
 - Test-first: tests/gates/g5.test.ts pins `createComfyProvider({baseUrl, pollMs})` (gen/comfyui.ts), `GenSpec.refImage` (local path → POST /upload/image), template gen/workflows/wan22_i2v.json. Local node:http ComfyUI stub: exact call order upload → /prompt → /history ×2 → /view, mp4 bytes stored in outDir; walks template ∥ posted graph → exactly the 6 placeholders, none left, values = prompt, uploaded name, seed, w·16 == h·9, frames = 4n+1 (Wan length rule); /prompt 500 → >1 attempts and job failed (worker enqueue direct, refImage not API-exposed yet).
 - Gate `npx vitest run tests/gates/g5.test.ts` RED as required: 3/3 (comfyui.ts + workflow missing). tsc red until refImage lands. No new failure mode.
 - Next: G5 implementation.
+
+## 2026-11-26T19:28Z · tick 28 · G5
+- Implemented gen/comfyui.ts `createComfyProvider`: multipart /upload/image → template fill by tree walk (numbers stay numbers, unknown placeholder throws) → /prompt (node_errors surfaced) → poll /history/{id} → first .mp4 in outputs → /view → outDir; every HTTP step in withRetry (5xx retried). Workflow gen/workflows/wan22_i2v.json = Wan 2.2 A14B I2V two-stage (high/low noise KSamplerAdvanced, shift 8, 720×1280, 16 fps, length 4n+1, SaveVideo mp4). `GenSpec.refImage` added; not registered in worker by default.
+- Gate `npx vitest run tests/gates/g5.test.ts` GREEN 3/3 (8.3s, retries real-delayed); tsc 0; suite 16 files / 66 tests; gate-guard clean; roadmap-check 0. G5 closed.
+- Unverified vs a live ComfyUI: node class/model file names (H1). Security note: refImage is a raw local path — API never accepts it (parseShot drops it); C1 must resolve it from an owned asset id only.
+- Next: per scheduler.
