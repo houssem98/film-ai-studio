@@ -203,3 +203,6 @@
 - Gate `npx vitest run tests/gates/k2_1.test.ts` GREEN 9/9; tsc 0; suite 20 files / 84 tests (50 s); gate-guard clean; roadmap-check 0. Test-only edit: `shot()` helper aspect typed `as const` (tsc), no assertion touched.
 - ESCALATE K2: finding D3 — bound total spend across identities (global cap and/or gate /auth/switch); design decision, not the loop's. Convening 2 after the ruling.
 - No new failure mode. Next: scheduler.
+
+## 2026-11-26T20:21Z · stop
+- blocked on human: R1 (fonts + Arabic golden), R11 (face clip + mediapipe), L1 (per-component adoption), K2 (D3: total-spend bound across identities). Every other open task depends on one of these. Loop stopped; 36 ticks used of 80.
