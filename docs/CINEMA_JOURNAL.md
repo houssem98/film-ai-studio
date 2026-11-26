@@ -46,3 +46,8 @@
 - Implemented `CameraMove` + `cameraMoveFilters` in the clip filter builder (now exported): push_in/pull_out/crash_zoom/punch_in via fps-normalised zoompan; shake/whip_pan via overscan + time-varying crop (whip adds horizontal gblur in last 0.3s); dutch = 6° rotate with cover overscan. Gate `npx vitest run tests/gates/r3.test.ts` GREEN 8/8 (10.6s); tsc 0; suite 5 files / 20 tests; gate-guard clean; roadmap-check 0. R3 closed.
 - Not yet exposed in UI/director (UI needs browser; R8). Look unreviewed by eye → R10. No new failure mode.
 - Next: R4 (test-first).
+
+## 2026-11-26T18:07Z · tick 8 · R4
+- Test-first: tests/gates/r4.test.ts — pure `buildSpeedRampSegments` exact source ranges; API render of 4s clip (in 0.5, ramp 1.5s→0.4) checked for duration ±1 frame + A/V ≤ 50 ms. Grew one expect: frame at 3.9s must be footage (PSNR vs canvas < 30), because the base canvas pads every timeline to full length and masks a short clip.
+- Gate `npx vitest run tests/gates/r4.test.ts` RED as required: builder missing; footage frame = canvas (48.1 dB). A/V sync already within 50 ms (kept as guard).
+- Next: R4 implementation (speedRamp segments → per-segment setpts/atempo).
