@@ -1,0 +1,11 @@
+export interface GenSpec {
+  prompt: string;
+  aspect: '9:16' | '16:9' | '1:1';
+  duration: number;
+  seed: number;
+}
+
+export interface GenerationProvider {
+  id: string;
+  submit(spec: GenSpec, outDir: string): Promise<{ file: string }>;
+}

@@ -17,6 +17,7 @@ export interface AppConfig {
   maxProjectDurationSeconds: number;
   maxRenderConcurrency: number;
   geminiApiKey: string;
+  generationProvider: string;
 }
 
 function resolveDataDir(): string {
@@ -46,6 +47,7 @@ export const config: AppConfig = {
   maxProjectDurationSeconds: 1800, // 30 minutes
   maxRenderConcurrency: Math.max(1, Number(process.env.MAX_RENDER_CONCURRENCY || 2)),
   geminiApiKey: process.env.GEMINI_API_KEY?.trim() || '',
+  generationProvider: process.env.GENERATION_PROVIDER?.trim() || 'mock',
 };
 
 export function ensureStorageDirectories(): void {
