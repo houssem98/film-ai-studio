@@ -77,6 +77,28 @@ export function buildMotionTemplateSvg(
     </svg>`;
   }
 
+  if (templateId === 'cinematic_caption') {
+    const rtl = /[֐-ࣿ]/.test(params.title);
+    const family = rtl
+      ? 'Noto Naskh Arabic, Amiri, Times New Roman, serif'
+      : 'Cinzel, Cormorant SC, Georgia, Times New Roman, serif';
+    const lines = wrapLines(params.title, Math.floor((width * 0.84) / (fontBase * 0.62)));
+    const lineH = Math.round(fontBase * 1.3);
+    const firstBaseline = Math.round(height * 0.68 - (lines.length * lineH) / 2 + fontBase * 0.8);
+    // Arabic must keep letter-spacing 0 or the glyphs stop joining.
+    const style = rtl ? 'direction="rtl"' : 'font-variant="small-caps" letter-spacing="1.5"';
+    const textSvg = lines
+      .map(
+        (line, i) =>
+          `<text x="${width / 2}" y="${firstBaseline + i * lineH}" text-anchor="middle" ${style} fill="${fg}" font-family="${family}" font-size="${fontBase}" font-weight="500" filter="url(#capShadow)">${escapeXml(line)}</text>`,
+      )
+      .join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+      <defs><filter id="capShadow" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="3" /><feOffset dy="2" result="blur" /><feFlood flood-color="#000000" flood-opacity="0.65" /><feComposite in2="blur" operator="in" /><feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+      ${textSvg}
+    </svg>`;
+  }
+
   if (templateId === 'stats_card') {
     const cardW = Math.min(width - marginX * 2, Math.round(780 * Math.max(0.8, scale)));
     const cardH = Math.round(340 * Math.max(0.8, scale));

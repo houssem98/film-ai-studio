@@ -49,6 +49,7 @@ export type MotionTemplateId =
   | 'timeline_graphic'
   | 'split_screen'
   | 'subtitle_style'
+  | 'cinematic_caption'
   | 'end_card'
   | 'credits';
 
