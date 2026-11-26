@@ -138,3 +138,8 @@
 - Implemented `CameraPreset` + `ShotSpec` (studio.ts), gen/cameraPrompts.ts (7 fragments; `buildShotPrompt` trims subject/wardrobe/action, never the camera fragment or aspect), `maxPromptChars` on GenerationProvider (mock 2000, matches G2 route cap).
 - Gate `npx vitest run tests/gates/g3.test.ts` GREEN 9/9; tsc 0; suite 14 files / 59 tests; gate-guard clean; roadmap-check 0. G3 closed.
 - No new failure mode. Next: per scheduler.
+
+## 2026-11-26T19:16Z · tick 25 · G4
+- Test-first: tests/gates/g4.test.ts pins `createVeoProvider(client, {pollMs})` (gen/veo.ts, client injected) + `registerGenerationProvider` (worker.ts). Stub mirrors @google/genai 3.6.1: models.generateVideos → operations.getVideosOperation (done on 2nd poll) → files.download({downloadPath}). Asserts call order, model veo-*, aspectRatio 9:16, durationSeconds 6, prompt passed, file stored in outDir; one 429 → 2 generate calls; RAI-filtered op → job failed with reason in error (via API); fetch wrapper refuses + records any non-loopback URL → [].
+- Gate `npx vitest run tests/gates/g4.test.ts` RED as required: 3/4 (veo.ts missing); zero-network check green by construction. No new failure mode.
+- Next: G4 implementation (export withRetry from gemini.ts).
