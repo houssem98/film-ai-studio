@@ -107,3 +107,8 @@
 - Gate `npx vitest run tests/gates/l1.test.ts` GREEN 9/9; tsc 0; suite 11 files / 41 tests; gate-guard clean; roadmap-check 0. ESCALATE L1: adoption decision per component (legal) — esc task, not closed.
 - New failure mode: journal stamps for ticks 16–17 were local time (UTC+1) labelled Z → future stamps would trip step-1 health check; corrected to 18:39Z / 18:43Z. Stamp from `(Get-Date).ToUniversalTime()` only.
 - Next: G1 (test-first).
+
+## 2026-11-26T18:50Z · tick 19 · G1
+- Test-first: tests/gates/g1.test.ts pins `GenSpec {prompt, aspect, duration, seed}` + `mockProvider.submit(spec, outDir) → {file}`; 9:16·2s and 16:9·1.5s → mp4, w·den == h·num, stream duration === spec; same spec+seed twice → equal sha256; `config.generationProvider` === 'mock' with GENERATION_PROVIDER unset.
+- Gate `npx vitest run tests/gates/g1.test.ts` RED as required: 4/4 (mock.ts missing; config field undefined). tsc red until provider.ts exists (type import) — same as R7's one-tick window. No new failure mode.
+- Next: G1 implementation.
