@@ -50,7 +50,7 @@ flowchart TD
     R3["R3 · Camera-move presets"]:::done
     R4["R4 · Speed ramp"]:::done
     R5["R5 · mma_cinematic grade + film grain"]:::done
-    R6["R6 · Watermark template"]:::next
+    R6["R6 · Watermark template"]:::done
     R7["R7 · Beat detection"]:::next
     R8["R8 · Fight Edit template + director mode (mocked Gemini)"]:::todo
     R9["R9 · E2E fight-edit render from fixtures"]:::todo
@@ -170,7 +170,7 @@ flowchart TD
 - [x] R5 · mma_cinematic grade + film grain · deps: T00 · gate: `npx vitest run tests/gates/r5.test.ts`
   - files: src/constants/templates.ts#mma_cinematic, server/services/renderWorker.ts#noise=, tests/gates/r5.test.ts
   - assert: static mid-gray input, grain on → consecutive-frame PSNR < 45 dB; grain off → consecutive frames identical; mma_cinematic YAVG < natural YAVG on the same input
-- [ ] R6 · Watermark template · deps: T00 · gate: `npx vitest run tests/gates/r6.test.ts`
+- [x] R6 · Watermark template · deps: T00 · gate: `npx vitest run tests/gates/r6.test.ts`
   - files: server/services/motionGraphics.ts#watermark, tests/gates/r6.test.ts
   - assert: PNG alpha bbox area < 2% of frame; bbox inside safe margins; text escaped
 - [ ] R7 · Beat detection · deps: T00 · gate: `npx vitest run tests/gates/r7.test.ts tests/holdout/r7.holdout.test.ts`

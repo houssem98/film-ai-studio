@@ -99,6 +99,13 @@ export function buildMotionTemplateSvg(
     </svg>`;
   }
 
+  if (templateId === 'watermark') {
+    const size = Math.max(14, Math.round(Math.min(width, height) * 0.024));
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+      <text x="${width - marginX - 2}" y="${marginY + size}" text-anchor="end" fill="${fg}" fill-opacity="0.7" font-family="${fontFamily}" font-size="${size}" font-weight="600" letter-spacing="1">${escapeXml(params.title)}</text>
+    </svg>`;
+  }
+
   if (templateId === 'stats_card') {
     const cardW = Math.min(width - marginX * 2, Math.round(780 * Math.max(0.8, scale)));
     const cardH = Math.round(340 * Math.max(0.8, scale));

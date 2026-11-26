@@ -58,6 +58,7 @@ export type MotionTemplateId =
   | 'split_screen'
   | 'subtitle_style'
   | 'cinematic_caption'
+  | 'watermark'
   | 'end_card'
   | 'credits';
 

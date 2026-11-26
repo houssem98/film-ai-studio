@@ -71,3 +71,8 @@
 - Test-first: tests/gates/r6.test.ts — `watermark` template at 1080×1920: alpha bbox area < 2%, bbox inside 8% safe margins, title escaped. RED as required: area 278460 ≥ 41472 (unknown id falls back to a big template), left 85 < margin 86. Escape already holds (guard).
 - Human input: GEMINI_API_KEY stored in gitignored .env (tests don't load it; loop stays mock, cap $0). Free models.list → 200, 65 models, Gemini 2.5–3.8 + TTS + image models, **no veo-*** → G4/H1 may need billing or an image-model provider. L1 descoped to Gemini-only per user ("don't worry it's all about gemini" / "do whatever you find convenient"), `approved:` recorded.
 - Next: R6 implementation.
+
+## 2026-11-26T18:28Z · tick 13 · R6
+- Implemented `watermark` template: escaped title, 0.7-opacity sans at 2.4% of the short side, top-right anchored inside safe margins. Gate `npx vitest run tests/gates/r6.test.ts` GREEN 3/3; tsc 0; suite 8 files / 29 tests; gate-guard clean; roadmap-check 0. R6 closed.
+- Not in MOTION_TEMPLATES picker (same as cinematic_caption) — R8 wires both. No new failure mode.
+- Next: R7 (test-first; gate + holdout).
