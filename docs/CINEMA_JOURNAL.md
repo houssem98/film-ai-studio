@@ -92,12 +92,18 @@
 - Limits: onset-based, no tempo grid — real music with off-beat transients will over-detect; R9/D1 should snap to a grid if needed. No new failure mode.
 - Next: scheduler says R11 (MediaPipe, esc-heavy) — R8 still blocked on R1 fonts.
 
-## 2026-11-26T19:35Z · tick 16 · R11
+## 2026-11-26T18:39Z · tick 16 · R11
 - ESCALATE R11: human supplies tests/fixtures/face_clip.mp4 (own footage, ≤ 10 s, one face visible ≥ 90% of frames and moving across frame) + approves `python -m pip install mediapipe` (py 3.12.10 present, mediapipe absent) and the face_landmarker.task download.
 - Gate deliberately not written yet: without the fixture it is red only for "file missing" (proves nothing) and would sit red in every later `npx vitest run`. Write it test-first the tick the fixture lands. Planned interface: `trackFaces(file, {python?}) → {width, height, isolated, frames: (box|null)[], path: {cx,cy}[]}`.
 - No new failure mode. Next: L1.
 
-## 2026-11-26T19:45Z · tick 17 · L1
+## 2026-11-26T18:43Z · tick 17 · L1
 - Test-first: tests/gates/l1.test.ts parses the docs/LICENSES.md table (Component | Source | Fetched | License | Commercial): exactly one row per 8 named components; per row https source, `Fetched` UTC stamp not in future ("fetched this tick" is a process claim — stamp is the checkable half), license id = SPDX token or `LicenseRef-*`, commercial ∈ {yes, no, review}.
 - Gate `npx vitest run tests/gates/l1.test.ts` RED as required: 9/9 fail (file missing). tsc 0; gate-guard clean. No new failure mode.
 - Next: L1 fill (fetch each source, $0), then escalate adoption decisions.
+
+## 2026-11-26T18:47Z · tick 18 · L1
+- Filled docs/LICENSES.md from GitHub/HF APIs + raw license files: ComfyUI GPL-3.0 (Comfy-Org), Wan 2.2 Apache-2.0, LTX-2 weights community licence (≥ $10M revenue → paid), HunyuanVideo Tencent community (no EU/UK/KR, > 100M MAU), OpenMontage AGPL-3.0 (OpenMontageInc canonical; look-alike repos flagged), IV Studio MIT (hollisorg, young), MediaPipe + Face Mesh V2 card Apache-2.0, Real-ESRGAN BSD-3 (weights terms unverified).
+- Gate `npx vitest run tests/gates/l1.test.ts` GREEN 9/9; tsc 0; suite 11 files / 41 tests; gate-guard clean; roadmap-check 0. ESCALATE L1: adoption decision per component (legal) — esc task, not closed.
+- New failure mode: journal stamps for ticks 16–17 were local time (UTC+1) labelled Z → future stamps would trip step-1 health check; corrected to 18:39Z / 18:43Z. Stamp from `(Get-Date).ToUniversalTime()` only.
+- Next: G1 (test-first).

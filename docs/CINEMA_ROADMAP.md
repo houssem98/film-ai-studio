@@ -60,7 +60,7 @@ flowchart TD
     R13["R13 · Generated eye/face macro inserts"]:::todo
   end
   subgraph G["Generation gateway — mock-first, $0"]
-    L1["L1 · License + repo verification ⚑"]:::next
+    L1["L1 · License + repo verification ⚑"]:::human
     G1["G1 · Provider interface + mock provider"]:::next
     G2["G2 · generation_jobs queue + API"]:::todo
     G3["G3 · ShotSpec + camera prompt library"]:::todo
@@ -203,6 +203,7 @@ flowchart TD
   - files: docs/LICENSES.md, tests/gates/l1.test.ts
   - assert: docs/LICENSES.md has one row each for ComfyUI, Wan 2.2, LTX weights, HunyuanVideo, OpenMontage, IV Studio, MediaPipe + face_landmarker model, Real-ESRGAN code + weights; every row has an https source fetched this tick, a license id, and commercial ∈ {yes, no, review}
   - esc: adoption decisions per component (legal)
+  - state: escalated
 - [ ] G1 · Provider interface + mock provider · deps: T00 · gate: `npx vitest run tests/gates/g1.test.ts`
   - files: server/services/gen/provider.ts#GenerationProvider, server/services/gen/mock.ts, tests/gates/g1.test.ts
   - assert: mock.submit(spec) → mp4 at spec aspect + duration (ffprobe exact); same spec + seed → same sha256; config default provider === 'mock'
