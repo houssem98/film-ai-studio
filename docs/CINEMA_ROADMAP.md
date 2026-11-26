@@ -62,11 +62,11 @@ flowchart TD
   subgraph G["Generation gateway — mock-first, $0"]
     L1["L1 · License + repo verification ⚑"]:::human
     G1["G1 · Provider interface + mock provider"]:::done
-    G2["G2 · generation_jobs queue + API"]:::next
+    G2["G2 · generation_jobs queue + API"]:::done
     G3["G3 · ShotSpec + camera prompt library"]:::next
     G4["G4 · Veo adapter (contract)"]:::todo
     G5["G5 · ComfyUI adapter + Wan 2.2 I2V workflow contract"]:::todo
-    G6["G6 · Spend cap"]:::todo
+    G6["G6 · Spend cap"]:::next
     H1["H1 · Real-provider smoke (Gemini director, 1 Veo shot, 1 Wan shot) ⚑"]:::todo
   end
   subgraph C["Consistency + director"]
@@ -207,7 +207,7 @@ flowchart TD
 - [x] G1 · Provider interface + mock provider · deps: T00 · gate: `npx vitest run tests/gates/g1.test.ts`
   - files: server/services/gen/provider.ts#GenerationProvider, server/services/gen/mock.ts, tests/gates/g1.test.ts
   - assert: mock.submit(spec) → mp4 at spec aspect + duration (ffprobe exact); same spec + seed → same sha256; config default provider === 'mock'
-- [ ] G2 · generation_jobs queue + API · deps: G1 · gate: `npx vitest run tests/gates/g2.test.ts`
+- [x] G2 · generation_jobs queue + API · deps: G1 · gate: `npx vitest run tests/gates/g2.test.ts`
   - files: server/db.ts#generation_jobs, server/services/gen/worker.ts, server/routes/generation.ts, tests/gates/g2.test.ts
   - assert: POST 3 shots → all `completed`; outputs ingested as media_assets with ffprobe metadata; cancel mid-job → `cancelled`; restart recovery → interrupted jobs `failed`; another owner's job id → 404
 - [ ] G3 · ShotSpec + camera prompt library · deps: G1 · gate: `npx vitest run tests/gates/g3.test.ts`

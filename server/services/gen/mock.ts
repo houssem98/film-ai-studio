@@ -11,7 +11,7 @@ const SIZE = { '9:16': '540x960', '16:9': '960x540', '1:1': '720x720' } as const
 // Offline stand-in: deterministic testsrc2 tinted by seed, single-threaded bitexact x264.
 export const mockProvider: GenerationProvider = {
   id: 'mock',
-  async submit(spec, outDir) {
+  async submit(spec, outDir, signal) {
     fs.mkdirSync(outDir, { recursive: true });
     const file = path.join(outDir, `mock-${spec.seed}.mp4`);
     await execFileAsync('ffmpeg', [
@@ -21,7 +21,7 @@ export const mockProvider: GenerationProvider = {
       '-c:v', 'libx264', '-preset', 'ultrafast', '-threads', '1', '-pix_fmt', 'yuv420p',
       '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact',
       file,
-    ]);
+    ], { signal });
     return { file };
   },
 };

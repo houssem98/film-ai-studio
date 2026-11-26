@@ -7,5 +7,5 @@ export interface GenSpec {
 
 export interface GenerationProvider {
   id: string;
-  submit(spec: GenSpec, outDir: string): Promise<{ file: string }>;
+  submit(spec: GenSpec, outDir: string, signal?: AbortSignal): Promise<{ file: string }>;
 }

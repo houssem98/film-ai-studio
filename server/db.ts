@@ -128,6 +128,19 @@ export function getDb(): Database.Database {
       completed_at TEXT
     );
 
+    CREATE TABLE IF NOT EXISTS generation_jobs (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      provider TEXT NOT NULL,
+      status TEXT NOT NULL,
+      spec_json TEXT NOT NULL,
+      output_asset_id TEXT,
+      error TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS usage_events (
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -144,6 +157,7 @@ export function getDb(): Database.Database {
     CREATE INDEX IF NOT EXISTS idx_storyboards_project ON storyboards(project_id, version DESC);
     CREATE INDEX IF NOT EXISTS idx_renders_project ON render_jobs(project_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_renders_status ON render_jobs(status, created_at ASC);
+    CREATE INDEX IF NOT EXISTS idx_generations_status ON generation_jobs(status, created_at ASC);
   `);
 
   seedDefaultUser(db);

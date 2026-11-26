@@ -4,6 +4,7 @@ import { ensureStorageDirectories } from './config.ts';
 import { getDb } from './db.ts';
 import { logEvent } from './logger.ts';
 import { accountRouter } from './routes/account.ts';
+import { generationRouter } from './routes/generation.ts';
 import { mediaRouter } from './routes/media.ts';
 import { productionRouter } from './routes/production.ts';
 import { projectsRouter } from './routes/projects.ts';
@@ -53,12 +54,14 @@ export function createApiApp(): Express {
 
   app.use('/api/projects/:projectId/analyze', apiRateLimit(20));
   app.use('/api/projects/:projectId/renders', apiRateLimit(20));
+  app.use('/api/projects/:projectId/generations', apiRateLimit(20));
 
   app.use('/api', accountRouter);
   app.use('/api/projects', projectsRouter);
   app.use('/api', mediaRouter);
   app.use('/api', productionRouter);
   app.use('/api', rendersRouter);
+  app.use('/api', generationRouter);
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });

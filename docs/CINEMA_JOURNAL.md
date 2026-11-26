@@ -122,3 +122,9 @@
 - Test-first: tests/gates/g2.test.ts pins `POST /api/projects/:id/generations {shots}` → 202 `{jobs}`, `GET /api/generations/:id` → `{job: {id, status, assetId, error}}`, `POST /api/generations/:id/cancel`, `initGenerationWorker/stopGenerationWorker`, table `generation_jobs(id, status)`. 3 shots → completed; assets via /api/media carry 9:16 dims, 2 s, h264; 30 s shot cancelled once running and still cancelled 2 s later with no asset; row forced to running + worker restart → failed; other owner GET + cancel → 404.
 - Gate `npx vitest run tests/gates/g2.test.ts` RED as required: suite fails at beforeAll (gen/worker.ts missing), 5/5 not run. tsc red until worker.ts exists. No new failure mode.
 - Next: G2 implementation.
+
+## 2026-11-26T19:04Z · tick 22 · G2
+- Implemented generation_jobs table (db.ts), gen/worker.ts (sequential SQLite queue, claim queued→running, AbortController per job → execFile signal kills ffmpeg, ingest into media_assets via probeMedia + thumbnail + sha256, restart marks running → failed), routes/generation.ts (POST/GET/cancel, owner-scoped 404, shot validation, rate-limited), wired in app.ts + server.ts.
+- Gate `npx vitest run tests/gates/g2.test.ts` GREEN 5/5 (4.6s); tsc 0; suite 13 files / 50 tests; gate-guard clean; roadmap-check 0. G2 closed.
+- New failure mode: gate's second owner came from a cookieless /api/auth/me, which always falls back to the shared default user → "another owner" was the same owner. Setup fixed to POST /api/auth/switch; assertions unchanged (stronger, not looser).
+- Next: G3 (test-first).

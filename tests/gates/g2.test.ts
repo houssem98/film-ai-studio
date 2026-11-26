@@ -56,7 +56,13 @@ describe('G2 generation_jobs queue + API', () => {
       });
     });
     cookie = ((await fetch(`${baseUrl}/api/auth/me`)).headers.get('set-cookie') || '').split(';')[0];
-    otherCookie = ((await fetch(`${baseUrl}/api/auth/me`)).headers.get('set-cookie') || '').split(';')[0];
+    // No-cookie requests fall back to the shared default user; a second owner needs /auth/switch.
+    const other = await fetch(`${baseUrl}/api/auth/switch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'other-owner@g2.test' }),
+    });
+    otherCookie = (other.headers.get('set-cookie') || '').split(';')[0];
     const created = await api('/api/projects', {
       method: 'POST',
       body: JSON.stringify({ title: 'G2 gate', aspectRatio: '9:16', targetPlatform: 'tiktok', targetDurationSeconds: 6 }),
