@@ -117,3 +117,8 @@
 - Implemented server/services/gen/provider.ts (`GenSpec`, `GenerationProvider`) + gen/mock.ts: testsrc2 at 540×960 / 960×540 / 720×720, hue tinted by seed, single-thread bitexact x264, metadata stripped; `config.generationProvider` = GENERATION_PROVIDER or 'mock'.
 - Gate `npx vitest run tests/gates/g1.test.ts` GREEN 4/4 (1.2s); tsc 0; suite 12 files / 45 tests; gate-guard clean; roadmap-check 0. G1 closed.
 - No new failure mode. Next: per scheduler (G2/G3 unblocked).
+
+## 2026-11-26T18:59Z · tick 21 · G2
+- Test-first: tests/gates/g2.test.ts pins `POST /api/projects/:id/generations {shots}` → 202 `{jobs}`, `GET /api/generations/:id` → `{job: {id, status, assetId, error}}`, `POST /api/generations/:id/cancel`, `initGenerationWorker/stopGenerationWorker`, table `generation_jobs(id, status)`. 3 shots → completed; assets via /api/media carry 9:16 dims, 2 s, h264; 30 s shot cancelled once running and still cancelled 2 s later with no asset; row forced to running + worker restart → failed; other owner GET + cancel → 404.
+- Gate `npx vitest run tests/gates/g2.test.ts` RED as required: suite fails at beforeAll (gen/worker.ts missing), 5/5 not run. tsc red until worker.ts exists. No new failure mode.
+- Next: G2 implementation.
