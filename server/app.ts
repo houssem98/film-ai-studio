@@ -55,6 +55,7 @@ export function createApiApp(): Express {
   app.use('/api/projects/:projectId/analyze', apiRateLimit(20));
   app.use('/api/projects/:projectId/renders', apiRateLimit(20));
   app.use('/api/projects/:projectId/generations', apiRateLimit(20));
+  app.use('/api/projects/:projectId/character-shots', apiRateLimit(20));
 
   app.use('/api', accountRouter);
   app.use('/api/projects', projectsRouter);

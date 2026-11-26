@@ -46,12 +46,13 @@ export function spendCap(ownerId: string, shots: GenSpec[]) {
 }
 
 export function mapGenerationJob(row: GenerationJobRow) {
+  const { refImage: _serverPath, ...spec } = JSON.parse(row.spec_json) as GenSpec;
   return {
     id: row.id,
     projectId: row.project_id,
     provider: row.provider,
     status: row.status,
-    spec: JSON.parse(row.spec_json) as GenSpec,
+    spec,
     assetId: row.output_asset_id,
     error: row.error,
     createdAt: row.created_at,

@@ -70,8 +70,8 @@ flowchart TD
     H1["H1 · Real-provider smoke (Gemini director, 1 Veo shot, 1 Wan shot) ⚑"]:::todo
   end
   subgraph C["Consistency + director"]
-    C1["C1 · Character profile injected into every ShotSpec"]:::next
-    C2["C2 · Continuity QC (judged)"]:::todo
+    C1["C1 · Character profile injected into every ShotSpec"]:::done
+    C2["C2 · Continuity QC (judged)"]:::next
     D1["D1 · Brief → shot list → timeline auto-assembly"]:::todo
     D2["D2 · Fight Edit wizard UI"]:::todo
   end
@@ -229,7 +229,7 @@ flowchart TD
 
 ## C · Consistency + director
 
-- [ ] C1 · Character profile injected into every ShotSpec · deps: G3 · gate: `npx vitest run tests/gates/c1.test.ts`
+- [x] C1 · Character profile injected into every ShotSpec · deps: G3 · gate: `npx vitest run tests/gates/c1.test.ts`
   - files: server/services/gen/character.ts, tests/gates/c1.test.ts
   - assert: profile → every shot prompt contains wardrobe text and refImageAssetId; missing ref image → 400
 - [ ] C2 · Continuity QC (judged) · deps: C1, G2 · gate: `npx vitest run tests/gates/c2.test.ts`

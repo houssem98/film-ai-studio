@@ -175,3 +175,8 @@
 - Test-first: tests/gates/c1.test.ts pins `POST /api/projects/:id/character-shots {character: {name?, description?, wardrobe, refImageAssetId}, shots: ShotSpec[]}` → 202 `{jobs}`; job.spec.prompt contains the character wardrobe (overrides a per-shot wardrobe) and job.spec.refImageAssetId === the uploaded PNG asset. Read "prompt contains refImageAssetId" as the submitted spec carrying it — an asset id inside model text is meaningless. Missing id / unknown id / another owner's image → 400 ×3.
 - Gate `npx vitest run tests/gates/c1.test.ts` RED as required: 2/2 (route absent → 404). No new failure mode.
 - Next: C1 implementation (resolve owned image asset → refImage path server-side; never accept raw paths).
+
+## 2026-11-26T19:44Z · tick 32 · C1
+- Implemented gen/character.ts (`resolveCharacterImage`: owner's `image` asset only → resolveSafeStoragePath; `buildCharacterShots`: description + character wardrobe into buildShotPrompt, refImage + refImageAssetId on every GenSpec) and `POST /api/projects/:id/character-shots` (ShotSpec validation, camera ∈ CAMERA_PROMPTS, rate-limited). Generation routes now share one provider/spend/enqueue path. Job JSON no longer exposes the server-side refImage path.
+- Gate `npx vitest run tests/gates/c1.test.ts` GREEN 2/2; tsc 0; suite 18 files / 72 tests; gate-guard clean; roadmap-check 0. C1 closed.
+- No new failure mode. Next: per scheduler (K2 council / C2).

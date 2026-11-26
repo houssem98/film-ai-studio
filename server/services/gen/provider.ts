@@ -3,7 +3,8 @@ export interface GenSpec {
   aspect: '9:16' | '16:9' | '1:1';
   duration: number;
   seed: number;
-  refImage?: string; // local file path; required by image-to-video providers
+  refImage?: string; // local file path, server-resolved only; required by image-to-video providers
+  refImageAssetId?: string;
 }
 
 export interface GenerationProvider {
