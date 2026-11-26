@@ -9,7 +9,7 @@ Goal (restate every tick): FrameForge produces an MMA "cinematic athlete edit" l
 Each tick, in order:
 1. Health: read the last journal entry. Under 100 s old and not written by you → another instance is running → stop the loop. Ticks used = journal entries headed `tick`.
 2. Schedule: run `node scripts/roadmap-check.mjs`. Non-zero → repairing the drift is this tick's task. Else take the first `next:` line. No `next:` → journal "blocked on human: <ids>", stop the loop.
-3. Read that task's block (files, assert, esc) plus Ref format spec + Decisions. Read only code the task names or calls.
+3. Read that task's block (files, assert, esc) plus Ref format spec + Decisions. Read only code the task names or calls. Task id `K*` → run docs/CINEMA_COUNCIL.md in place of steps 4–5.
 4. Test first: gate test file missing → write it from the `assert:` lines, one expect per assert, thresholds verbatim. Run it: it must FAIL (proves it bites). Commit `cinema(<ID>): gate`. Go to 8.
 5. Else make the smallest change that turns the gate green. Reuse repo patterns (renderWorker queue, SVG→PNG graphics, withRetry, ffprobe helpers). No refactors outside the task.
 6. Verify, stop at first non-zero: task gate → `npx tsc --noEmit` → `npx vitest run` (only the open task's own gate files may be red) → `node ~/.claude/scripts/gate-guard.mjs` → `node scripts/roadmap-check.mjs`. Failure → journal it, go to 8.

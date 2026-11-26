@@ -75,6 +75,11 @@ flowchart TD
     D1["D1 · Brief → shot list → timeline auto-assembly"]:::todo
     D2["D2 · Fight Edit wizard UI"]:::todo
   end
+  subgraph K["Councils — independent review before every human gate (protocol: docs/CINEMA_COUNCIL.md)"]
+    K1["K1 · Council: render engine before ref-parity review"]:::todo
+    K2["K2 · Council: generation gateway before real spend"]:::todo
+    K3["K3 · Council: full product before ship"]:::todo
+  end
   subgraph S["Ship"]
     S1["S1 · Push + PR: render engine (milestone 1) ⚑"]:::todo
     S2["S2 · Push + PR: generation + director ⚑"]:::todo
@@ -94,7 +99,7 @@ flowchart TD
   R4 --> R9
   R7 --> R9
   R8 --> R9
-  R9 --> R10
+  K1 --> R10
   R3 --> R11
   R11 --> R12
   G2 --> R12
@@ -111,9 +116,7 @@ flowchart TD
   G3 --> G5
   G2 --> G6
   L1 --> H1
-  G4 --> H1
-  G5 --> H1
-  G6 --> H1
+  K2 --> H1
   R8 --> H1
   G3 --> C1
   C1 --> C2
@@ -122,12 +125,17 @@ flowchart TD
   C1 --> D1
   G2 --> D1
   D1 --> D2
+  R9 --> K1
+  G4 --> K2
+  G5 --> K2
+  G6 --> K2
+  D2 --> K3
+  C2 --> K3
+  R12 --> K3
+  R13 --> K3
   R10 --> S1
-  D2 --> S2
   H1 --> S2
-  C2 --> S2
-  R12 --> S2
-  R13 --> S2
+  K3 --> S2
   classDef done fill:#166534,color:#fff
   classDef next fill:#1d4ed8,color:#fff
   classDef human fill:#b45309,color:#fff
@@ -173,7 +181,7 @@ flowchart TD
 - [ ] R9 · E2E fight-edit render from fixtures · deps: R2, R3, R4, R7, R8 · gate: `npx vitest run tests/gates/r9.test.ts`
   - files: tests/gates/r9.test.ts
   - assert: 10 testsrc2 clips + synthetic 120 BPM music + 8 captions → 1080×1920, 30fps, 37s ±0.1, h264+aac; −14 ±1 LUFS; every cut within 1 frame of a detected beat; ≥ 8 caption overlays; render wall time < 8 min (else shrink fixture — never raise timeout)
-- [ ] R10 · Human ref-parity review · deps: R9 · gate: `human`
+- [ ] R10 · Human ref-parity review · deps: K1 · gate: `human`
   - esc: human renders an MMA edit from own clips (made in Higgsfield/Kling) and compares to the reference; verdict in journal
 - [ ] R11 · Face tracking + face camera moves (MediaPipe sidecar) · deps: R3 · gate: `npx vitest run tests/gates/r11.test.ts`
   - files: scripts/face_track.py, server/services/faceTrack.ts#trackFaces, server/services/renderWorker.ts#track_face, src/types/studio.ts#punch_in_face, tests/fixtures/face_clip.mp4, tests/gates/r11.test.ts
@@ -211,7 +219,7 @@ flowchart TD
 - [ ] G6 · Spend cap · deps: G2 · gate: `npx vitest run tests/gates/g6.test.ts`
   - files: server/services/gen/worker.ts#spendCap, tests/gates/g6.test.ts
   - assert: per-owner cap from config; submit exceeding cap → 402 and zero provider calls; one usage event per completed job with provider + seconds
-- [ ] H1 · Real-provider smoke (Gemini director, 1 Veo shot, 1 Wan shot) · deps: L1, G4, G5, G6, R8 · gate: `npx vitest run tests/gates/h1.test.ts`
+- [ ] H1 · Real-provider smoke (Gemini director, 1 Veo shot, 1 Wan shot) · deps: L1, K2, R8 · gate: `npx vitest run tests/gates/h1.test.ts`
   - files: scripts/smoke-real.mjs, tests/gates/h1.test.ts
   - assert: smoke-real.mjs exits non-zero without SPEND_CAP_USD and provider creds; with them it prints per-call cost and stops at the cap
   - esc: running it — API spend + GPU rental; human sets cap, keys, endpoint
@@ -231,9 +239,21 @@ flowchart TD
   - files: src/components/fightedit/FightEditWizard.tsx, tests/gates/d2.test.ts
   - assert: API flow upload photo + hook + music → shot list → generate (mock) → render → download 200; golden path exercised in a real browser this tick, screenshot path in journal — no browser tool → escalate
 
+## K · Councils — independent review before every human gate (protocol: docs/CINEMA_COUNCIL.md)
+
+- [ ] K1 · Council: render engine before ref-parity review · deps: R9 · gate: `npx tsc --noEmit && npx vitest run`
+  - files: docs/councils/K1.md#VERDICT: pass
+  - assert: diff base d53dd86..HEAD; every confirmed finding has a test that was red and is now green; ≤ 2 convenings
+- [ ] K2 · Council: generation gateway before real spend · deps: G4, G5, G6 · gate: `npx tsc --noEmit && npx vitest run`
+  - files: docs/councils/K2.md#VERDICT: pass
+  - assert: diff base = K1 head..HEAD; spend paths and the mock default attacked first; every confirmed finding has a test that was red and is now green; ≤ 2 convenings
+- [ ] K3 · Council: full product before ship · deps: D2, C2, R12, R13 · gate: `npx tsc --noEmit && npx vitest run`
+  - files: docs/councils/K3.md#VERDICT: pass
+  - assert: diff base = K2 head..HEAD; every confirmed finding has a test that was red and is now green; ≤ 2 convenings
+
 ## S · Ship
 
 - [ ] S1 · Push + PR: render engine (milestone 1) · deps: R10 · gate: `human`
   - esc: push / PR is outward-facing
-- [ ] S2 · Push + PR: generation + director · deps: D2, H1, C2, R12, R13 · gate: `human`
+- [ ] S2 · Push + PR: generation + director · deps: H1, K3 · gate: `human`
   - esc: push / PR is outward-facing
