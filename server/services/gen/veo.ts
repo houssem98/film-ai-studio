@@ -6,10 +6,12 @@ import type { GenerationProvider } from './provider.ts';
 
 export type VeoClient = Pick<GoogleGenAI, 'models' | 'operations' | 'files'>;
 
+export const VEO_DEFAULT_MODEL = 'veo-3.0-generate-001';
+
 // Contract-only until G6 (spend cap) + H1: not registered in the worker by default.
 export function createVeoProvider(
   client: VeoClient,
-  { model = 'veo-3.0-generate-001', pollMs = 10_000 }: { model?: string; pollMs?: number } = {},
+  { model = VEO_DEFAULT_MODEL, pollMs = 10_000 }: { model?: string; pollMs?: number } = {},
 ): GenerationProvider {
   return {
     id: 'veo',

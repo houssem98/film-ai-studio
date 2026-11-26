@@ -185,3 +185,8 @@
 - Test-first: tests/gates/c2.test.ts pins gen/continuity.ts `CONTINUITY_QUESTIONS` (≥ 3 yes/no questions), `DEFAULT_JUDGE_MODEL`, `checkContinuity(frames, judge{modelId, ask({question, frameA, frameB, trial})}, n = 5)` → per adjacent pair `{pair, verdict, yes[]}`; `VEO_DEFAULT_MODEL` from veo.ts. Asserts 4 frames → 3 pairs, exactly 5 distinct trials per question per pair; default judge ∉ {director GEMINI_MODELS.analysis, Veo default, mock} and each of those ids is rejected; scripted 3/5 → pass, 2/5 → fail, all-yes → pass.
 - Gate `npx vitest run tests/gates/c2.test.ts` RED as required: 3/3 (continuity.ts missing). No new failure mode.
 - Next: C2 implementation.
+
+## 2026-11-26T19:52Z · tick 34 · C2
+- Implemented gen/continuity.ts: 4 binary questions (identity, outfit, grade/light, artefacts); `checkContinuity` asks each n = 5 times per adjacent pair, question passes on strict majority, pair passes only if every question does; judge rejected if its id is the director (GEMINI_MODELS.analysis), Veo default, or a provider id. `VEO_DEFAULT_MODEL` exported. Default judge `gemini-2.5-pro` — unverified id until H1; no live judge adapter yet (YAGNI until H1).
+- Gate `npx vitest run tests/gates/c2.test.ts` GREEN 3/3; tsc 0; suite 19 files / 75 tests; gate-guard clean; roadmap-check 0. C2 closed.
+- No new failure mode. Next: per scheduler.
