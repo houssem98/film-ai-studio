@@ -96,3 +96,8 @@
 - ESCALATE R11: human supplies tests/fixtures/face_clip.mp4 (own footage, ≤ 10 s, one face visible ≥ 90% of frames and moving across frame) + approves `python -m pip install mediapipe` (py 3.12.10 present, mediapipe absent) and the face_landmarker.task download.
 - Gate deliberately not written yet: without the fixture it is red only for "file missing" (proves nothing) and would sit red in every later `npx vitest run`. Write it test-first the tick the fixture lands. Planned interface: `trackFaces(file, {python?}) → {width, height, isolated, frames: (box|null)[], path: {cx,cy}[]}`.
 - No new failure mode. Next: L1.
+
+## 2026-11-26T19:45Z · tick 17 · L1
+- Test-first: tests/gates/l1.test.ts parses the docs/LICENSES.md table (Component | Source | Fetched | License | Commercial): exactly one row per 8 named components; per row https source, `Fetched` UTC stamp not in future ("fetched this tick" is a process claim — stamp is the checkable half), license id = SPDX token or `LicenseRef-*`, commercial ∈ {yes, no, review}.
+- Gate `npx vitest run tests/gates/l1.test.ts` RED as required: 9/9 fail (file missing). tsc 0; gate-guard clean. No new failure mode.
+- Next: L1 fill (fetch each source, $0), then escalate adoption decisions.
