@@ -180,3 +180,8 @@
 - Implemented gen/character.ts (`resolveCharacterImage`: owner's `image` asset only → resolveSafeStoragePath; `buildCharacterShots`: description + character wardrobe into buildShotPrompt, refImage + refImageAssetId on every GenSpec) and `POST /api/projects/:id/character-shots` (ShotSpec validation, camera ∈ CAMERA_PROMPTS, rate-limited). Generation routes now share one provider/spend/enqueue path. Job JSON no longer exposes the server-side refImage path.
 - Gate `npx vitest run tests/gates/c1.test.ts` GREEN 2/2; tsc 0; suite 18 files / 72 tests; gate-guard clean; roadmap-check 0. C1 closed.
 - No new failure mode. Next: per scheduler (K2 council / C2).
+
+## 2026-11-26T19:47Z · tick 33 · C2
+- Test-first: tests/gates/c2.test.ts pins gen/continuity.ts `CONTINUITY_QUESTIONS` (≥ 3 yes/no questions), `DEFAULT_JUDGE_MODEL`, `checkContinuity(frames, judge{modelId, ask({question, frameA, frameB, trial})}, n = 5)` → per adjacent pair `{pair, verdict, yes[]}`; `VEO_DEFAULT_MODEL` from veo.ts. Asserts 4 frames → 3 pairs, exactly 5 distinct trials per question per pair; default judge ∉ {director GEMINI_MODELS.analysis, Veo default, mock} and each of those ids is rejected; scripted 3/5 → pass, 2/5 → fail, all-yes → pass.
+- Gate `npx vitest run tests/gates/c2.test.ts` RED as required: 3/3 (continuity.ts missing). No new failure mode.
+- Next: C2 implementation.
