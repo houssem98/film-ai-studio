@@ -135,6 +135,7 @@ export function getDb(): Database.Database {
       provider TEXT NOT NULL,
       status TEXT NOT NULL,
       spec_json TEXT NOT NULL,
+      cost_usd REAL NOT NULL DEFAULT 0,
       output_asset_id TEXT,
       error TEXT,
       created_at TEXT NOT NULL,
@@ -160,6 +161,12 @@ export function getDb(): Database.Database {
     CREATE INDEX IF NOT EXISTS idx_generations_status ON generation_jobs(status, created_at ASC);
   `);
 
+  // generation_jobs predates cost_usd on DBs created between G2 and G6.
+  const genCols = db.prepare(`PRAGMA table_info(generation_jobs)`).all() as Array<{ name: string }>;
+  if (!genCols.some((c) => c.name === 'cost_usd')) {
+    db.exec(`ALTER TABLE generation_jobs ADD COLUMN cost_usd REAL NOT NULL DEFAULT 0`);
+  }
+
   seedDefaultUser(db);
   dbInstance = db;
   return db;
@@ -182,7 +189,7 @@ export function newId(prefix: string): string {
 
 export function recordUsageEvent(
   userId: string,
-  eventType: 'ai_request' | 'tts_seconds' | 'render_seconds' | 'render_failed' | 'render_retried',
+  eventType: 'ai_request' | 'tts_seconds' | 'render_seconds' | 'render_failed' | 'render_retried' | 'generation_seconds',
   amount: number,
   projectId?: string,
   meta: Record<string, unknown> = {},

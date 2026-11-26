@@ -36,6 +36,7 @@ export function createComfyProvider({ baseUrl, pollMs = 5000 }: { baseUrl: strin
   return {
     id: 'comfyui',
     maxPromptChars: 2000,
+    costPerSecondUsd: 0.1, // rented-GPU estimate per output second, unverified until H1
     async submit(spec, outDir, signal) {
       if (!spec.refImage) throw new Error('Wan 2.2 I2V needs a reference image (refImage).');
       const call = (p: string, init: () => RequestInit = () => ({})) =>

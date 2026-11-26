@@ -129,6 +129,7 @@ describe('G4 Veo adapter (contract)', () => {
     const { config } = await import('../../server/config.ts');
     worker.registerGenerationProvider(await veo(stubClient({ blocked: true }).client));
     config.generationProvider = 'veo';
+    config.generationSpendCapUsd = 100; // Veo is paid; G6 blocks it at the default $0 cap.
     try {
       const r = await api(`/api/projects/${projectId}/generations`, { method: 'POST', body: JSON.stringify({ shots: [SPEC] }) });
       const [job] = ((await r.json()) as { jobs: Array<{ id: string }> }).jobs;
@@ -141,6 +142,7 @@ describe('G4 Veo adapter (contract)', () => {
       expect([status, error.includes(BLOCK_REASON)]).toEqual(['failed', true]);
     } finally {
       config.generationProvider = 'mock';
+      config.generationSpendCapUsd = 0;
     }
   }, 60000);
 

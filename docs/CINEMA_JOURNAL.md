@@ -164,3 +164,9 @@
 - Test-first: tests/gates/g6.test.ts pins `config.generationSpendCapUsd` (env GENERATION_SPEND_CAP_USD, default 0), `GenerationProvider.costPerSecondUsd`, usage event `generation_seconds` (amount = seconds, meta.provider). Counting fake `paid` provider (USD 0.5/s), cap USD 5: owner A 2×4 s → completed; +4 s → 402, no jobs, 0 provider calls; owner B (auth/switch) 4 s → completed; exactly 3 usage rows [owner, 4, 'paid'].
 - Gate `npx vitest run tests/gates/g6.test.ts` RED as required 3/4: cap undefined; over-cap shot ran (202, 1 call); 0 usage rows. Per-owner check green by construction. tsc red until costPerSecondUsd lands. No new failure mode.
 - Next: G6 implementation.
+
+## 2026-11-26T19:37Z · tick 30 · G6
+- Implemented spend cap: `config.generationSpendCapUsd` (GENERATION_SPEND_CAP_USD; unset/invalid → 0), `costPerSecondUsd` per provider (mock 0, veo 0.75, comfyui 0.1 — both estimates, unverified until H1), `generation_jobs.cost_usd` (+ guarded ALTER for DBs from G2), worker `spendCap()` sums every enqueued job's cost (any status — a failed paid call may still bill), route 402 before enqueue (sync check+insert → no race), 503 if provider unregistered; `generation_seconds` usage event per completed job (provider, jobId, costUsd).
+- Gate `npx vitest run tests/gates/g6.test.ts` GREEN 4/4; tsc 0; suite 17 files / 70 tests; gate-guard clean; roadmap-check 0. G6 closed.
+- Knock-on: G4 safety test posts a paid Veo shot via API → now 402 at $0 cap (cap working as intended). Its setup grants USD 100 and restores 0; assertion untouched.
+- Next: per scheduler (C1).

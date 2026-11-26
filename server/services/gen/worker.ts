@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../../config.ts';
-import { getDb, newId } from '../../db.ts';
+import { getDb, newId, recordUsageEvent } from '../../db.ts';
 import { extractVideoThumbnail, probeMedia } from '../ffprobe.ts';
 import { buildObjectPath, computeFileSha256 } from '../storage.ts';
 import { mockProvider } from './mock.ts';
@@ -14,6 +14,7 @@ export interface GenerationJobRow {
   provider: string;
   status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
   spec_json: string;
+  cost_usd: number;
   output_asset_id: string | null;
   error: string | null;
   created_at: string;
@@ -27,6 +28,21 @@ let draining = false;
 
 export function registerGenerationProvider(provider: GenerationProvider): void {
   PROVIDERS[provider.id] = provider;
+}
+
+export function activeGenerationProvider(): GenerationProvider | undefined {
+  return PROVIDERS[config.generationProvider];
+}
+
+// Committed spend counts every job ever enqueued (any status): a failed paid call may still bill.
+export function spendCap(ownerId: string, shots: GenSpec[]) {
+  const rate = activeGenerationProvider()?.costPerSecondUsd ?? Infinity;
+  const requestUsd = shots.reduce((s, x) => s + x.duration, 0) * rate;
+  const { spent } = getDb()
+    .prepare(`SELECT COALESCE(SUM(cost_usd), 0) AS spent FROM generation_jobs WHERE owner_id = ?`)
+    .get(ownerId) as { spent: number };
+  const capUsd = config.generationSpendCapUsd;
+  return { allowed: spent + requestUsd <= capUsd + 1e-9, spentUsd: spent, requestUsd, capUsd };
 }
 
 export function mapGenerationJob(row: GenerationJobRow) {
@@ -53,13 +69,14 @@ export function enqueueGenerationJobs(projectId: string, ownerId: string, shots:
   const db = getDb();
   const now = new Date().toISOString();
   const insert = db.prepare(
-    `INSERT INTO generation_jobs (id, project_id, owner_id, provider, status, spec_json, created_at, updated_at)
-     VALUES (?, ?, ?, ?, 'queued', ?, ?, ?)`,
+    `INSERT INTO generation_jobs (id, project_id, owner_id, provider, status, spec_json, cost_usd, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)`,
   );
+  const rate = activeGenerationProvider()?.costPerSecondUsd ?? 0;
   const ids = db.transaction(() =>
     shots.map((spec) => {
       const id = newId('gen');
-      insert.run(id, projectId, ownerId, config.generationProvider, JSON.stringify(spec), now, now);
+      insert.run(id, projectId, ownerId, config.generationProvider, JSON.stringify(spec), spec.duration * rate, now, now);
       return id;
     }),
   )();
@@ -78,13 +95,13 @@ export function cancelGenerationJob(jobId: string): boolean {
   return changed > 0;
 }
 
-function finish(jobId: string, status: 'completed' | 'failed', assetId: string | null, error: string | null): void {
-  getDb()
+function finish(jobId: string, status: 'completed' | 'failed', assetId: string | null, error: string | null): boolean {
+  return getDb()
     .prepare(
       `UPDATE generation_jobs SET status = ?, output_asset_id = ?, error = ?, updated_at = ?
        WHERE id = ? AND status = 'running'`,
     )
-    .run(status, assetId, error, new Date().toISOString(), jobId);
+    .run(status, assetId, error, new Date().toISOString(), jobId).changes > 0;
 }
 
 async function ingest(row: GenerationJobRow, file: string): Promise<string> {
@@ -138,9 +155,16 @@ async function runJob(row: GenerationJobRow): Promise<void> {
   try {
     const provider = PROVIDERS[row.provider];
     if (!provider) throw new Error(`Unknown generation provider: ${row.provider}`);
-    const { file } = await provider.submit(JSON.parse(row.spec_json) as GenSpec, outDir, ctl.signal);
+    const spec = JSON.parse(row.spec_json) as GenSpec;
+    const { file } = await provider.submit(spec, outDir, ctl.signal);
     if (ctl.signal.aborted) return;
-    finish(row.id, 'completed', await ingest(row, file), null);
+    if (finish(row.id, 'completed', await ingest(row, file), null)) {
+      recordUsageEvent(row.owner_id, 'generation_seconds', spec.duration, row.project_id, {
+        provider: row.provider,
+        jobId: row.id,
+        costUsd: row.cost_usd,
+      });
+    }
   } catch (err) {
     finish(row.id, 'failed', null, err instanceof Error ? err.message : String(err));
   } finally {

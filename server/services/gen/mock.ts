@@ -12,6 +12,7 @@ const SIZE = { '9:16': '540x960', '16:9': '960x540', '1:1': '720x720' } as const
 export const mockProvider: GenerationProvider = {
   id: 'mock',
   maxPromptChars: 2000,
+  costPerSecondUsd: 0,
   async submit(spec, outDir, signal) {
     fs.mkdirSync(outDir, { recursive: true });
     const file = path.join(outDir, `mock-${spec.seed}.mp4`);

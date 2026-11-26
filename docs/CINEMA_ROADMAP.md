@@ -66,7 +66,7 @@ flowchart TD
     G3["G3 · ShotSpec + camera prompt library"]:::done
     G4["G4 · Veo adapter (contract)"]:::done
     G5["G5 · ComfyUI adapter + Wan 2.2 I2V workflow contract"]:::done
-    G6["G6 · Spend cap"]:::next
+    G6["G6 · Spend cap"]:::done
     H1["H1 · Real-provider smoke (Gemini director, 1 Veo shot, 1 Wan shot) ⚑"]:::todo
   end
   subgraph C["Consistency + director"]
@@ -77,7 +77,7 @@ flowchart TD
   end
   subgraph K["Councils — independent review before every human gate (protocol: docs/CINEMA_COUNCIL.md)"]
     K1["K1 · Council: render engine before ref-parity review"]:::todo
-    K2["K2 · Council: generation gateway before real spend"]:::todo
+    K2["K2 · Council: generation gateway before real spend"]:::next
     K3["K3 · Council: full product before ship"]:::todo
   end
   subgraph S["Ship"]
@@ -219,7 +219,7 @@ flowchart TD
 - [x] G5 · ComfyUI adapter + Wan 2.2 I2V workflow contract · deps: G2, G3 · gate: `npx vitest run tests/gates/g5.test.ts`
   - files: server/services/gen/comfyui.ts, server/services/gen/workflows/wan22_i2v.json, tests/gates/g5.test.ts
   - assert: local stub server: POST /prompt → poll /history/{id} → GET /view → mp4 stored; every placeholder (prompt, image, seed, frames, width, height) substituted, no `{{` left; stub 500 → retried then `failed`
-- [ ] G6 · Spend cap · deps: G2 · gate: `npx vitest run tests/gates/g6.test.ts`
+- [x] G6 · Spend cap · deps: G2 · gate: `npx vitest run tests/gates/g6.test.ts`
   - files: server/services/gen/worker.ts#spendCap, tests/gates/g6.test.ts
   - assert: per-owner cap from config; submit exceeding cap → 402 and zero provider calls; one usage event per completed job with provider + seconds
 - [ ] H1 · Real-provider smoke (Gemini director, 1 Veo shot, 1 Wan shot) · deps: L1, K2, R8 · gate: `npx vitest run tests/gates/h1.test.ts`

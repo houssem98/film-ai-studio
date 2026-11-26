@@ -2,10 +2,12 @@ import { Router } from 'express';
 import { type AuthenticatedRequest, getOwnedProject, requireAuth } from '../middleware/auth.ts';
 import type { GenSpec } from '../services/gen/provider.ts';
 import {
+  activeGenerationProvider,
   cancelGenerationJob,
   enqueueGenerationJobs,
   getOwnedGenerationJob,
   mapGenerationJob,
+  spendCap,
 } from '../services/gen/worker.ts';
 
 export const generationRouter = Router();
@@ -31,6 +33,19 @@ generationRouter.post('/projects/:projectId/generations', requireAuth, (req: Aut
   const shots = Array.isArray(raw) && raw.length >= 1 && raw.length <= 20 ? raw.map(parseShot) : [null];
   if (shots.some((s) => !s)) {
     res.status(400).json({ error: 'shots must be 1–20 items of { prompt, aspect, duration (0–60 s), seed }.' });
+    return;
+  }
+  if (!activeGenerationProvider()) {
+    res.status(503).json({ error: 'Configured generation provider is not available.' });
+    return;
+  }
+  // Check and enqueue run synchronously, so concurrent requests cannot both pass the cap.
+  const spend = spendCap(req.user!.id, shots as GenSpec[]);
+  if (!spend.allowed) {
+    res.status(402).json({
+      error: `Generation spend cap reached: $${spend.spentUsd.toFixed(2)} spent + $${spend.requestUsd.toFixed(2)} requested > $${spend.capUsd.toFixed(2)} cap.`,
+      ...spend,
+    });
     return;
   }
   const jobs = enqueueGenerationJobs(project.id, req.user!.id, shots as GenSpec[]);

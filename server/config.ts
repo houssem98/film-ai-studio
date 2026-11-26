@@ -18,7 +18,10 @@ export interface AppConfig {
   maxRenderConcurrency: number;
   geminiApiKey: string;
   generationProvider: string;
+  generationSpendCapUsd: number;
 }
+
+const spendCap = Number(process.env.GENERATION_SPEND_CAP_USD || 0);
 
 function resolveDataDir(): string {
   const configured = process.env.FRAMEFORGE_DATA_DIR?.trim();
@@ -48,6 +51,8 @@ export const config: AppConfig = {
   maxRenderConcurrency: Math.max(1, Number(process.env.MAX_RENDER_CONCURRENCY || 2)),
   geminiApiKey: process.env.GEMINI_API_KEY?.trim() || '',
   generationProvider: process.env.GENERATION_PROVIDER?.trim() || 'mock',
+  // Per-owner lifetime generation spend; invalid or unset → $0 (only free providers run).
+  generationSpendCapUsd: Number.isFinite(spendCap) && spendCap > 0 ? spendCap : 0,
 };
 
 export function ensureStorageDirectories(): void {

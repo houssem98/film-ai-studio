@@ -14,6 +14,7 @@ export function createVeoProvider(
   return {
     id: 'veo',
     maxPromptChars: 2000,
+    costPerSecondUsd: 0.75, // conservative estimate, unverified until H1
     async submit(spec, outDir, signal) {
       if (spec.aspect === '1:1') throw new Error('Veo supports 16:9 and 9:16 only.');
       let op = await withRetry('veo_generate', () =>
