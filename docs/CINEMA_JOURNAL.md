@@ -30,3 +30,9 @@
 - Test-first: tests/gates/r2.test.ts — 3 solid-colour clips via API render, transitions centred on the cut (midpoints 2.0s/4.0s), two renders cover zoom_blur, flash_black, whip. Gate RED as required: midpoint PSNR = Infinity (hard cut today); duration check already within 1 frame; renders ~4s each.
 - Design pinned by the test: transition window straddles the cut, so clips need source handles (fixture uses sourceIn 0.5 of 3s sources).
 - Next: R2 implementation (xfade chain on the main video track).
+
+## 2026-11-26T17:52Z · tick 5 · R2
+- Implemented xfade chain: butting clips on one track with zoom_blur/flash_black/whip link via `xfade` (fade+zoompan+gblur / fadeblack / slideleft), window centred on cut, clamped to source handles. Gate `npx vitest run tests/gates/r2.test.ts` GREEN 3/3 (11.7s); tsc 0; full suite 4 files / 12 tests; gate-guard clean; roadmap-check 0. R2 closed.
+- Fixed tsc error in r2 gate (`typeof job` narrowed to null) — annotation only, no assertion touched. fadeblack midpoint probed opaque black on yuva420p.
+- New failure mode: vitest from Git Bash (`cd /c/...`) dies at collection "Cannot read properties of undefined (reading 'config')" on every suite — run gates from PowerShell.
+- Next: R3 (test-first).

@@ -19,7 +19,14 @@ export type MediaType = 'video' | 'audio' | 'image' | 'narration' | 'export';
 
 export type ProcessingStatus = 'uploading' | 'processing' | 'ready' | 'failed';
 
-export type TransitionType = 'cut' | 'crossfade' | 'dip_black' | 'slide_left';
+export type TransitionType =
+  | 'cut'
+  | 'crossfade'
+  | 'dip_black'
+  | 'slide_left'
+  | 'zoom_blur'
+  | 'flash_black'
+  | 'whip';
 
 export type ColorGradePreset =
   | 'natural'

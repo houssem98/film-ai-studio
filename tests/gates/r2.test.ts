@@ -131,10 +131,11 @@ describe('R2 clip-to-clip transitions', () => {
     expect(started.status).toBe(202);
     const jobId = ((await started.json()) as { renderJob: { id: string } }).renderJob.id;
 
-    let job: { status: string; error: string | null; downloadUrl: string | null } | null = null;
+    type Job = { status: string; error: string | null; downloadUrl: string | null };
+    let job: Job | null = null;
     for (let i = 0; i < 180; i += 1) {
       await new Promise((r) => setTimeout(r, 500));
-      job = ((await (await api(`/api/renders/${jobId}`)).json()) as { renderJob: typeof job }).renderJob;
+      job = ((await (await api(`/api/renders/${jobId}`)).json()) as { renderJob: Job }).renderJob;
       if (job!.status === 'completed' || job!.status === 'failed') break;
     }
     expect(job?.error).toBeNull();

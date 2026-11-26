@@ -10,6 +10,7 @@ import type {
   RenderJobStatus,
   TimelineClip,
   TimelineTrack,
+  TransitionType,
   VerificationReport,
 } from '../../src/types/studio.ts';
 import { config } from '../config.ts';
@@ -42,6 +43,15 @@ interface RenderJobRow {
   updated_at: string;
   completed_at: string | null;
 }
+
+// Transitions rendered with FFmpeg xfade; the window is centred on the cut and eats source handles.
+const XFADE: Partial<Record<TransitionType, { name: string; duration: number }>> = {
+  zoom_blur: { name: 'fade', duration: 0.4 },
+  flash_black: { name: 'fadeblack', duration: 0.4 },
+  whip: { name: 'slideleft', duration: 0.3 },
+};
+
+const clipSpeed = (clip: TimelineClip) => Math.min(2.0, Math.max(0.25, clip.properties?.speed ?? 1));
 
 const activeProcesses = new Map<string, ChildProcess>();
 const cancelledJobs = new Set<string>();
@@ -443,6 +453,7 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
       assetPath?: string;
       assetType?: MediaAsset['type'];
       hasAudio?: boolean;
+      sourceDuration?: number;
       overlayPngPath?: string;
     }> = [];
 
@@ -510,6 +521,7 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
           assetPath: absPath,
           assetType: asset.type,
           hasAudio: Boolean(asset.has_audio),
+          sourceDuration: Number(asset.duration_seconds) || 0,
         });
 
         if (
@@ -614,6 +626,32 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
     let currentVideoLabel = '[base0]';
     let inputIndex = 0;
 
+    // Link clip i → i+1 when they butt on one track and the incoming transition is an xfade type.
+    const isFootage = (v: (typeof visibleVisualClips)[number]) =>
+      Boolean(v.assetPath) && (v.assetType === 'video' || v.assetType === 'image');
+    const headExt = visibleVisualClips.map(() => 0);
+    const tailExt = visibleVisualClips.map(() => 0);
+    for (let i = 0; i + 1 < visibleVisualClips.length; i += 1) {
+      const a = visibleVisualClips[i];
+      const b = visibleVisualClips[i + 1];
+      const spec = XFADE[b.clip.properties?.transition || 'cut'];
+      if (!spec || !isFootage(a) || !isFootage(b) || a.clip.trackId !== b.clip.trackId) continue;
+      if (Math.abs(a.clip.startOnTimelineSeconds + a.clip.durationSeconds - b.clip.startOnTimelineSeconds) > 1 / fps) continue;
+      const headRoom = b.assetType === 'video' ? Math.max(0, b.clip.sourceInSeconds) / clipSpeed(b.clip) : Infinity;
+      const tailRoom =
+        a.assetType === 'video'
+          ? ((a.sourceDuration ?? 0) - Math.max(0, a.clip.sourceInSeconds)) / clipSpeed(a.clip) - a.clip.durationSeconds
+          : Infinity;
+      const d = Math.min(spec.duration, 2 * headRoom, 2 * tailRoom, a.clip.durationSeconds, b.clip.durationSeconds);
+      if (d < 2 / fps) continue;
+      tailExt[i] = d / 2;
+      headExt[i + 1] = d / 2;
+    }
+    let chainLabel = '';
+    let chainStart = 0;
+    let chainLen = 0;
+    let chainTrans: TransitionType = 'cut';
+
     for (let i = 0; i < visibleVisualClips.length; i += 1) {
       const item = visibleVisualClips[i];
       const { clip } = item;
@@ -635,63 +673,83 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
           `${currentVideoLabel}${prepLabel}overlay=0:0:enable='between(t,${start.toFixed(3)},${end.toFixed(3)})':eof_action=pass${nextLabel}`,
         );
         currentVideoLabel = nextLabel;
-      } else if (item.assetPath && item.assetType === 'image') {
+      } else if (isFootage(item)) {
         const idx = inputIndex++;
-        ffmpegArgs.push('-loop', '1', '-t', dur.toFixed(3), '-i', item.assetPath);
-        const prepLabel = `[img${idx}]`;
-        const nextLabel = `[v${i}]`;
-        const visualChain = buildVisualColorAndFramingFilters(clip.properties, W, H, fps, dur, true);
+        const isImage = item.assetType === 'image';
+        const head = headExt[i];
+        const tail = tailExt[i];
+        const len = head + dur + tail;
         const trans = clip.properties?.transition || 'cut';
         const fadeDur = Math.min(0.4, dur / 3);
         const fadeFilters =
           trans === 'crossfade' || trans === 'dip_black'
-            ? `,fade=t=in:st=0:d=${fadeDur.toFixed(2)}:alpha=1,fade=t=out:st=${Math.max(0, dur - fadeDur).toFixed(2)}:d=${fadeDur.toFixed(2)}:alpha=1`
+            ? `,fade=t=in:st=0:d=${fadeDur.toFixed(2)}:alpha=1` +
+              (tail > 0 ? '' : `,fade=t=out:st=${Math.max(0, dur - fadeDur).toFixed(2)}:d=${fadeDur.toFixed(2)}:alpha=1`)
             : '';
 
-        filterParts.push(
-          `[${idx}:v]${visualChain.join(',')},fps=${fps},format=yuva420p${fadeFilters},setpts=PTS-STARTPTS+${start.toFixed(3)}/TB${prepLabel}`,
-        );
-        const overlayExpr =
-          trans === 'slide_left'
-            ? `overlay=x='if(lt(t-${start.toFixed(3)},0.45),${W}*(1-(t-${start.toFixed(3)})/0.45),0)':y=0:enable='between(t,${start.toFixed(3)},${end.toFixed(3)})':eof_action=pass`
-            : `overlay=0:0:enable='between(t,${start.toFixed(3)},${end.toFixed(3)})':eof_action=pass`;
-        filterParts.push(`${currentVideoLabel}${prepLabel}${overlayExpr}${nextLabel}`);
-        currentVideoLabel = nextLabel;
-      } else if (item.assetPath && item.assetType === 'video') {
-        const idx = inputIndex++;
-        const sourceIn = Math.max(0, clip.sourceInSeconds);
-        const speed = Math.min(2.0, Math.max(0.25, clip.properties?.speed ?? 1));
-        const srcDuration = Math.max(0.1, dur * speed);
-        ffmpegArgs.push('-ss', sourceIn.toFixed(3), '-t', srcDuration.toFixed(3), '-i', item.assetPath);
-        const prepLabel = `[vid${idx}]`;
-        const nextLabel = `[v${i}]`;
-        const trans = clip.properties?.transition || 'cut';
-        const fadeDur = Math.min(0.4, dur / 3);
-        const fadeFilters =
-          trans === 'crossfade' || trans === 'dip_black'
-            ? `,fade=t=in:st=0:d=${fadeDur.toFixed(2)}:alpha=1,fade=t=out:st=${Math.max(0, dur - fadeDur).toFixed(2)}:d=${fadeDur.toFixed(2)}:alpha=1`
-            : '';
-
-        const speedFilters: string[] = [];
-        if (Math.abs(speed - 1) >= 0.01) {
-          speedFilters.push(`setpts=${(1 / speed).toFixed(4)}*(PTS-STARTPTS)`);
-          if (speed < 0.95 && clip.properties?.smoothSlowMo) {
-            speedFilters.push(`minterpolate=fps=${fps}:mi_mode=blend`);
-          }
+        const leadFilters: string[] = [];
+        if (isImage) {
+          ffmpegArgs.push('-loop', '1', '-t', len.toFixed(3), '-i', item.assetPath!);
         } else {
-          speedFilters.push('setpts=PTS-STARTPTS');
+          const speed = clipSpeed(clip);
+          const sourceIn = Math.max(0, clip.sourceInSeconds - head * speed);
+          ffmpegArgs.push('-ss', sourceIn.toFixed(3), '-t', Math.max(0.1, len * speed).toFixed(3), '-i', item.assetPath!);
+          if (Math.abs(speed - 1) >= 0.01) {
+            leadFilters.push(`setpts=${(1 / speed).toFixed(4)}*(PTS-STARTPTS)`);
+            if (speed < 0.95 && clip.properties?.smoothSlowMo) {
+              leadFilters.push(`minterpolate=fps=${fps}:mi_mode=blend`);
+            }
+          } else {
+            leadFilters.push('setpts=PTS-STARTPTS');
+          }
         }
 
-        const visualChain = buildVisualColorAndFramingFilters(clip.properties, W, H, fps, dur, false);
+        // zoom_blur: punch in over the outgoing tail, settle from 1.3× over the incoming head.
+        const zoomIn = trans === 'zoom_blur' && head > 0 ? `+0.3*max(0,1-it/${(2 * head).toFixed(3)})` : '';
+        const zoomOut =
+          tail > 0 && visibleVisualClips[i + 1].clip.properties?.transition === 'zoom_blur'
+            ? `+0.3*min(1,max(0,(it-${(head + dur - tail).toFixed(3)})/${(2 * tail).toFixed(3)}))`
+            : '';
+        const zoomFilter =
+          zoomIn || zoomOut
+            ? `,zoompan=z='1${zoomIn}${zoomOut}':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=${W}x${H}:fps=${fps}`
+            : '';
+
+        const visualChain = buildVisualColorAndFramingFilters(clip.properties, W, H, fps, dur, isImage);
+        const raw = `[raw${idx}]`;
         filterParts.push(
-          `[${idx}:v]${speedFilters.join(',')},${visualChain.join(',')},fps=${fps},format=yuva420p${fadeFilters},setpts=PTS-STARTPTS+${start.toFixed(3)}/TB${prepLabel}`,
+          `[${idx}:v]${[...leadFilters, ...visualChain].join(',')},fps=${fps}${zoomFilter},format=yuva420p${fadeFilters},setpts=PTS-STARTPTS${raw}`,
         );
-        const overlayExpr =
-          trans === 'slide_left'
-            ? `overlay=x='if(lt(t-${start.toFixed(3)},0.45),${W}*(1-(t-${start.toFixed(3)})/0.45),0)':y=0:enable='between(t,${start.toFixed(3)},${end.toFixed(3)})':eof_action=pass`
-            : `overlay=0:0:enable='between(t,${start.toFixed(3)},${end.toFixed(3)})':eof_action=pass`;
-        filterParts.push(`${currentVideoLabel}${prepLabel}${overlayExpr}${nextLabel}`);
-        currentVideoLabel = nextLabel;
+
+        if (head > 0) {
+          const d = 2 * head;
+          const offset = chainLen - d;
+          const blur = trans === 'zoom_blur' ? `,gblur=sigma=12:enable='between(t,${offset.toFixed(3)},${(offset + d).toFixed(3)})'` : '';
+          const xf = `[xf${idx}]`;
+          filterParts.push(
+            `${chainLabel}${raw}xfade=transition=${XFADE[trans]!.name}:duration=${d.toFixed(3)}:offset=${offset.toFixed(3)}${blur}${xf}`,
+          );
+          chainLabel = xf;
+          chainLen = offset + len;
+        } else {
+          chainLabel = raw;
+          chainStart = start;
+          chainLen = len;
+          chainTrans = trans;
+        }
+
+        if (tail === 0) {
+          const prepLabel = `[vid${idx}]`;
+          const nextLabel = `[v${i}]`;
+          const s = chainStart.toFixed(3);
+          filterParts.push(`${chainLabel}setpts=PTS-STARTPTS+${s}/TB${prepLabel}`);
+          const overlayExpr =
+            chainTrans === 'slide_left'
+              ? `overlay=x='if(lt(t-${s},0.45),${W}*(1-(t-${s})/0.45),0)':y=0:enable='between(t,${s},${end.toFixed(3)})':eof_action=pass`
+              : `overlay=0:0:enable='between(t,${s},${end.toFixed(3)})':eof_action=pass`;
+          filterParts.push(`${currentVideoLabel}${prepLabel}${overlayExpr}${nextLabel}`);
+          currentVideoLabel = nextLabel;
+        }
       }
     }
 

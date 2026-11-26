@@ -46,7 +46,7 @@ flowchart TD
   end
   subgraph R["Render engine — offline, $0, ships milestone 1"]
     R1["R1 · Cinematic caption template + Arabic RTL ⚑"]:::human
-    R2["R2 · Clip-to-clip xfade transitions"]:::next
+    R2["R2 · Clip-to-clip xfade transitions"]:::done
     R3["R3 · Camera-move presets"]:::next
     R4["R4 · Speed ramp"]:::next
     R5["R5 · mma_cinematic grade + film grain"]:::next
@@ -158,7 +158,7 @@ flowchart TD
   - assert: SVG contains no `<rect`; first font-family is a serif; PNG at 1080×1920 has alpha bbox centre-y ∈ [0.62H, 0.74H]; Arabic title → SVG has `direction="rtl"`; title `<script>` renders escaped
   - esc: add OFL serif + Arabic .ttf under server/assets/fonts (files entering repo) and approve the Arabic shaping golden PNG by eye
   - state: escalated
-- [ ] R2 · Clip-to-clip xfade transitions · deps: T00 · gate: `npx vitest run tests/gates/r2.test.ts`
+- [x] R2 · Clip-to-clip xfade transitions · deps: T00 · gate: `npx vitest run tests/gates/r2.test.ts`
   - files: server/services/renderWorker.ts#xfade, src/types/studio.ts#zoom_blur, tests/gates/r2.test.ts
   - assert: TransitionType gains zoom_blur, flash_black, whip; 3-clip timeline renders with duration == computeTimelineDuration ±1 frame; frame at each transition midpoint has PSNR < 30 dB against both neighbouring clips' frames; e2ePipeline still green
 - [ ] R3 · Camera-move presets · deps: T00 · gate: `npx vitest run tests/gates/r3.test.ts`
