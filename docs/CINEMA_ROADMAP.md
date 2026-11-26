@@ -63,14 +63,14 @@ flowchart TD
     L1["L1 · License + repo verification ⚑"]:::human
     G1["G1 · Provider interface + mock provider"]:::done
     G2["G2 · generation_jobs queue + API"]:::done
-    G3["G3 · ShotSpec + camera prompt library"]:::next
-    G4["G4 · Veo adapter (contract)"]:::todo
-    G5["G5 · ComfyUI adapter + Wan 2.2 I2V workflow contract"]:::todo
+    G3["G3 · ShotSpec + camera prompt library"]:::done
+    G4["G4 · Veo adapter (contract)"]:::next
+    G5["G5 · ComfyUI adapter + Wan 2.2 I2V workflow contract"]:::next
     G6["G6 · Spend cap"]:::next
     H1["H1 · Real-provider smoke (Gemini director, 1 Veo shot, 1 Wan shot) ⚑"]:::todo
   end
   subgraph C["Consistency + director"]
-    C1["C1 · Character profile injected into every ShotSpec"]:::todo
+    C1["C1 · Character profile injected into every ShotSpec"]:::next
     C2["C2 · Continuity QC (judged)"]:::todo
     D1["D1 · Brief → shot list → timeline auto-assembly"]:::todo
     D2["D2 · Fight Edit wizard UI"]:::todo
@@ -210,7 +210,7 @@ flowchart TD
 - [x] G2 · generation_jobs queue + API · deps: G1 · gate: `npx vitest run tests/gates/g2.test.ts`
   - files: server/db.ts#generation_jobs, server/services/gen/worker.ts, server/routes/generation.ts, tests/gates/g2.test.ts
   - assert: POST 3 shots → all `completed`; outputs ingested as media_assets with ffprobe metadata; cancel mid-job → `cancelled`; restart recovery → interrupted jobs `failed`; another owner's job id → 404
-- [ ] G3 · ShotSpec + camera prompt library · deps: G1 · gate: `npx vitest run tests/gates/g3.test.ts`
+- [x] G3 · ShotSpec + camera prompt library · deps: G1 · gate: `npx vitest run tests/gates/g3.test.ts`
   - files: src/types/studio.ts#ShotSpec, server/services/gen/cameraPrompts.ts, tests/gates/g3.test.ts
   - assert: every preset (crash_zoom, dolly_in, orbit, fpv, bullet_time, low_angle_push, handheld) maps to a non-empty fragment; buildShotPrompt includes subject, wardrobe, camera fragment, "9:16"; length ≤ provider max
 - [ ] G4 · Veo adapter (contract) · deps: G2, G3 · gate: `npx vitest run tests/gates/g4.test.ts`

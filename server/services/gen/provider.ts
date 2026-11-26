@@ -7,5 +7,6 @@ export interface GenSpec {
 
 export interface GenerationProvider {
   id: string;
+  maxPromptChars: number;
   submit(spec: GenSpec, outDir: string, signal?: AbortSignal): Promise<{ file: string }>;
 }

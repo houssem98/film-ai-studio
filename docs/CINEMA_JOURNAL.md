@@ -133,3 +133,8 @@
 - Test-first: tests/gates/g3.test.ts pins `CameraPreset` + `ShotSpec {subject, wardrobe, action, camera, aspect, duration, seed}` (studio.ts), `CAMERA_PROMPTS` + `buildShotPrompt(spec, maxChars)` (gen/cameraPrompts.ts), `GenerationProvider.maxPromptChars`. 7 presets → non-empty fragment; prompt contains subject, wardrobe, fragment, "9:16"; 8 k-char subject → ≤ mock max and still keeps fragment + aspect.
 - Gate `npx vitest run tests/gates/g3.test.ts` RED as required: 9/9 (cameraPrompts.ts missing). tsc red until types land. No new failure mode.
 - Next: G3 implementation.
+
+## 2026-11-26T19:12Z · tick 24 · G3
+- Implemented `CameraPreset` + `ShotSpec` (studio.ts), gen/cameraPrompts.ts (7 fragments; `buildShotPrompt` trims subject/wardrobe/action, never the camera fragment or aspect), `maxPromptChars` on GenerationProvider (mock 2000, matches G2 route cap).
+- Gate `npx vitest run tests/gates/g3.test.ts` GREEN 9/9; tsc 0; suite 14 files / 59 tests; gate-guard clean; roadmap-check 0. G3 closed.
+- No new failure mode. Next: per scheduler.

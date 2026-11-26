@@ -260,6 +260,19 @@ export type CameraMove =
   | 'dutch'
   | 'punch_in';
 
+// Camera language for generated shots (prompt-level), distinct from render-time CameraMove.
+export type CameraPreset = 'crash_zoom' | 'dolly_in' | 'orbit' | 'fpv' | 'bullet_time' | 'low_angle_push' | 'handheld';
+
+export interface ShotSpec {
+  subject: string;
+  wardrobe?: string;
+  action?: string;
+  camera: CameraPreset;
+  aspect: '9:16' | '16:9' | '1:1';
+  duration: number;
+  seed: number;
+}
+
 export interface SpeedRamp {
   atSeconds: number;
   speed: number;
