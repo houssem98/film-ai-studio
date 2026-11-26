@@ -41,3 +41,8 @@
 - Test-first: tests/gates/r3.test.ts — 7 presets + `none` through the real clip path (`buildVisualColorAndFramingFilters` with `cameraMove`, cover fit, fps), lossless x264 on 2s testsrc2 270×480; asserts exit 0, exact res, 60 frames (uncapped), SSIM vs none < 0.97, none vs source > 0.99.
 - Gate `npx vitest run tests/gates/r3.test.ts` RED as required: builder not exported → beforeAll TypeError. No new failure mode.
 - Next: R3 implementation (export builder, `CameraMove` type, preset filters).
+
+## 2026-11-26T18:04Z · tick 7 · R3
+- Implemented `CameraMove` + `cameraMoveFilters` in the clip filter builder (now exported): push_in/pull_out/crash_zoom/punch_in via fps-normalised zoompan; shake/whip_pan via overscan + time-varying crop (whip adds horizontal gblur in last 0.3s); dutch = 6° rotate with cover overscan. Gate `npx vitest run tests/gates/r3.test.ts` GREEN 8/8 (10.6s); tsc 0; suite 5 files / 20 tests; gate-guard clean; roadmap-check 0. R3 closed.
+- Not yet exposed in UI/director (UI needs browser; R8). Look unreviewed by eye → R10. No new failure mode.
+- Next: R4 (test-first).

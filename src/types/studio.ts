@@ -248,6 +248,16 @@ export interface CropInsets {
   left: number;
 }
 
+export type CameraMove =
+  | 'none'
+  | 'push_in'
+  | 'pull_out'
+  | 'crash_zoom'
+  | 'shake'
+  | 'whip_pan'
+  | 'dutch'
+  | 'punch_in';
+
 export interface ClipProperties {
   volume: number;
   fadeInSeconds: number;
@@ -257,6 +267,7 @@ export interface ClipProperties {
   speed?: number;
   smoothSlowMo?: boolean;
   fitMode?: FitMode;
+  cameraMove?: CameraMove;
   cropInsets?: CropInsets;
   colorGrade?: ColorGradePreset;
   contrast?: number;

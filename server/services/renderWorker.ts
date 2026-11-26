@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { COLOR_GRADE_PRESETS, getMotionTemplate } from '../../src/constants/templates.ts';
 import type {
+  CameraMove,
   ClipProperties,
   ExportSettings,
   MediaAsset,
@@ -238,7 +239,40 @@ function buildAtempoFilters(speed: number): string[] {
   return filters;
 }
 
-function buildVisualColorAndFramingFilters(
+const even = (v: number) => Math.ceil(v / 2) * 2;
+
+// Input is a W×H frame; zoompan re-timestamps at fps, so frames are normalised to fps first.
+function cameraMoveFilters(move: CameraMove | undefined, W: number, H: number, fps: number, dur: number): string[] {
+  const zoom = (z: string) => [
+    `fps=${fps}`,
+    `zoompan=z='${z}':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=${W}x${H}:fps=${fps}`,
+  ];
+  const overscan = (s: number) => `scale=${even(W * s)}:${even(H * s)}`;
+  const tail = Math.max(0, dur - 0.3).toFixed(3);
+  const tilt = (6 * Math.PI) / 180;
+  const moves: Record<Exclude<CameraMove, 'none'>, string[]> = {
+    push_in: zoom(`1+0.15*min(1,it/${dur.toFixed(3)})`),
+    pull_out: zoom(`1.15-0.15*min(1,it/${dur.toFixed(3)})`),
+    crash_zoom: zoom(`1+0.4*(1-pow(1-min(1,it/0.25),3))`),
+    punch_in: zoom(`if(lt(it,0.067),1+0.15*it/0.067,1.15)`),
+    shake: [
+      overscan(1.08),
+      `crop=${W}:${H}:x='(iw-ow)/2*(1+sin(t*53)*exp(-2.5*t))':y='(ih-oh)/2*(1+cos(t*41)*exp(-2.5*t))'`,
+    ],
+    whip_pan: [
+      overscan(1.2),
+      `crop=${W}:${H}:x='(iw-ow)/2*(1+min(1,max(0,(t-${tail})/0.3)))':y='(ih-oh)/2'`,
+      `gblur=sigma=10:sigmaV=0:enable='gte(t,${tail})'`,
+    ],
+    dutch: [
+      overscan(Math.cos(tilt) + Math.max(W / H, H / W) * Math.sin(tilt)),
+      `rotate=${tilt.toFixed(4)}:ow=${W}:oh=${H}`,
+    ],
+  };
+  return !move || move === 'none' ? [] : [...moves[move], 'setsar=1'];
+}
+
+export function buildVisualColorAndFramingFilters(
   props: ClipProperties | undefined,
   W: number,
   H: number,
@@ -288,6 +322,7 @@ function buildVisualColorAndFramingFilters(
       'setsar=1',
     );
   }
+  filters.push(...cameraMoveFilters(props?.cameraMove, W, H, fps, dur));
 
   const preset = COLOR_GRADE_PRESETS[props?.colorGrade || 'natural'] ?? COLOR_GRADE_PRESETS.natural;
   const contrast = Math.min(2, Math.max(0.4, props?.contrast ?? preset.contrast));
