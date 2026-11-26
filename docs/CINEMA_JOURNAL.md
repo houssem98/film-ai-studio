@@ -14,3 +14,19 @@
 ## 2026-11-26 · design · K1–K3
 - Added council tasks K1 (after R9, gates R10), K2 (after G4–G6, gates H1), K3 (after D2, C2, R12, R13, gates S2). Protocol: docs/CINEMA_COUNCIL.md (2 Opus reviewers attacker/auditor + Opus chair xhigh, ≤2 convenings, findings count only as red→green tests).
 - CINEMA_LOOP.md step 3 routes `K*` to the protocol; /cinema reinstalled. roadmap-check: 2/32 closed, exit 0.
+
+## 2026-11-26T17:34Z · tick 2 · R1
+- Test-first: wrote tests/gates/r1.test.ts from 5 asserts. `npx vitest run tests/gates/r1.test.ts` → RED as required (4 fail, 1 pass: escape already holds via escapeXml — kept as regression guard).
+- Committed `cinema(R1): gate`. No new failure mode.
+- Next: R1 implementation (cinematic_caption template, system serif fallback); fonts esc after.
+
+## 2026-11-26T17:39Z · tick 3 · R1
+- Implemented `cinematic_caption` (motionGraphics.ts + MotionTemplateId). Gate `npx vitest run tests/gates/r1.test.ts` GREEN 5/5; tsc 0; full suite 3 files / 9 tests; gate-guard clean; roadmap-check 0. Commit 6620848.
+- Eyeballed previews (system fallback fonts): EN serif small-caps one line; AR shaped + joined, correct RTL order, but renders in a sans fallback (no Noto Naskh/Amiri installed). Previews: C:\Users\UNICEN~1\AppData\Local\Temp\claude\56acf49889eb64da\6430a1e2-8ef7-4e54-b3c1-e1d10662927b\scratchpad\r1\{en,ar}.png
+- ESCALATE R1: add OFL fonts (e.g. Cinzel + Noto Naskh Arabic) under server/assets/fonts and approve the Arabic golden PNG. state: escalated.
+- Next: R2 (test-first).
+
+## 2026-11-26T17:43Z · tick 4 · R2
+- Test-first: tests/gates/r2.test.ts — 3 solid-colour clips via API render, transitions centred on the cut (midpoints 2.0s/4.0s), two renders cover zoom_blur, flash_black, whip. Gate RED as required: midpoint PSNR = Infinity (hard cut today); duration check already within 1 frame; renders ~4s each.
+- Design pinned by the test: transition window straddles the cut, so clips need source handles (fixture uses sourceIn 0.5 of 3s sources).
+- Next: R2 implementation (xfade chain on the main video track).
