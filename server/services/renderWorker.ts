@@ -167,6 +167,11 @@ export function initRenderWorker(): void {
   void drainRenderQueue();
 }
 
+export function stopRenderWorker(): void {
+  if (workerTimer) clearInterval(workerTimer);
+  workerTimer = null;
+}
+
 async function drainRenderQueue(): Promise<void> {
   if (activeCount >= config.maxRenderConcurrency) return;
 

@@ -4,6 +4,11 @@ import { config, ensureStorageDirectories } from './config.ts';
 
 let dbInstance: Database.Database | null = null;
 
+export function closeDb(): void {
+  dbInstance?.close();
+  dbInstance = null;
+}
+
 export function getDb(): Database.Database {
   if (dbInstance) return dbInstance;
 

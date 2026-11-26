@@ -65,6 +65,9 @@ describe('FrameForge End-to-End Video Production Pipeline', () => {
     if (server) {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+    // Windows refuses to delete the SQLite files while the handle is open.
+    (await import('../../server/services/renderWorker.ts')).stopRenderWorker();
+    (await import('../../server/db.ts')).closeDb();
     fs.rmSync(tempDataDir, { recursive: true, force: true });
   });
 
