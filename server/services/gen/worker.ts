@@ -25,6 +25,10 @@ const active = new Map<string, AbortController>();
 let timer: NodeJS.Timeout | null = null;
 let draining = false;
 
+export function registerGenerationProvider(provider: GenerationProvider): void {
+  PROVIDERS[provider.id] = provider;
+}
+
 export function mapGenerationJob(row: GenerationJobRow) {
   return {
     id: row.id,

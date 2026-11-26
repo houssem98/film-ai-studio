@@ -64,7 +64,7 @@ flowchart TD
     G1["G1 · Provider interface + mock provider"]:::done
     G2["G2 · generation_jobs queue + API"]:::done
     G3["G3 · ShotSpec + camera prompt library"]:::done
-    G4["G4 · Veo adapter (contract)"]:::next
+    G4["G4 · Veo adapter (contract)"]:::done
     G5["G5 · ComfyUI adapter + Wan 2.2 I2V workflow contract"]:::next
     G6["G6 · Spend cap"]:::next
     H1["H1 · Real-provider smoke (Gemini director, 1 Veo shot, 1 Wan shot) ⚑"]:::todo
@@ -213,7 +213,7 @@ flowchart TD
 - [x] G3 · ShotSpec + camera prompt library · deps: G1 · gate: `npx vitest run tests/gates/g3.test.ts`
   - files: src/types/studio.ts#ShotSpec, server/services/gen/cameraPrompts.ts, tests/gates/g3.test.ts
   - assert: every preset (crash_zoom, dolly_in, orbit, fpv, bullet_time, low_angle_push, handheld) maps to a non-empty fragment; buildShotPrompt includes subject, wardrobe, camera fragment, "9:16"; length ≤ provider max
-- [ ] G4 · Veo adapter (contract) · deps: G2, G3 · gate: `npx vitest run tests/gates/g4.test.ts`
+- [x] G4 · Veo adapter (contract) · deps: G2, G3 · gate: `npx vitest run tests/gates/g4.test.ts`
   - files: server/services/gen/veo.ts, tests/gates/g4.test.ts
   - assert: stubbed @google/genai: submit → poll → download stored; 429 retried via withRetry; safety-blocked → job `failed` with reason surfaced; zero real network calls
 - [ ] G5 · ComfyUI adapter + Wan 2.2 I2V workflow contract · deps: G2, G3 · gate: `npx vitest run tests/gates/g5.test.ts`

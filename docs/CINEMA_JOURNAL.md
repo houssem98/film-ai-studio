@@ -143,3 +143,8 @@
 - Test-first: tests/gates/g4.test.ts pins `createVeoProvider(client, {pollMs})` (gen/veo.ts, client injected) + `registerGenerationProvider` (worker.ts). Stub mirrors @google/genai 3.6.1: models.generateVideos → operations.getVideosOperation (done on 2nd poll) → files.download({downloadPath}). Asserts call order, model veo-*, aspectRatio 9:16, durationSeconds 6, prompt passed, file stored in outDir; one 429 → 2 generate calls; RAI-filtered op → job failed with reason in error (via API); fetch wrapper refuses + records any non-loopback URL → [].
 - Gate `npx vitest run tests/gates/g4.test.ts` RED as required: 3/4 (veo.ts missing); zero-network check green by construction. No new failure mode.
 - Next: G4 implementation (export withRetry from gemini.ts).
+
+## 2026-11-26T19:20Z · tick 26 · G4
+- Implemented gen/veo.ts `createVeoProvider(client)`: generateVideos (veo-3.0-generate-001 default, aspect, duration clamped 4–8 s, seed) → poll getVideosOperation → files.download into outDir; every call wrapped in now-exported gemini.ts `withRetry`; RAI-filtered → error names the reasons; 1:1 rejected. `registerGenerationProvider` seam in worker.ts. Veo is NOT registered by default — no paid path exists before G6 cap + H1.
+- Gate `npx vitest run tests/gates/g4.test.ts` GREEN 4/4 (2.2s); tsc 0; suite 15 files / 63 tests; gate-guard clean; roadmap-check 0. G4 closed.
+- Unverified: model id + 4–8 s range from SDK docs, not a live call (H1). No new failure mode. Next: per scheduler.

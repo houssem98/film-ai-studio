@@ -37,7 +37,7 @@ function getClient(): GoogleGenAI {
   });
 }
 
-async function withRetry<T>(label: string, fn: () => Promise<T>, maxAttempts = 4): Promise<T> {
+export async function withRetry<T>(label: string, fn: () => Promise<T>, maxAttempts = 4): Promise<T> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
