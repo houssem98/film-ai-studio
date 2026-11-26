@@ -66,3 +66,8 @@
 - Implemented `mma_cinematic` preset (contrast 1.22, sat 0.92, bright −0.05, teal shadows / warm mids) + `filmGrain` → luma temporal `noise=c0s=12:c0f=t+u`. Gate `npx vitest run tests/gates/r5.test.ts` GREEN 3/3 (2.5s); tsc 0; suite 7 files / 26 tests; gate-guard clean; roadmap-check 0. R5 closed.
 - Preset auto-lists in editor/storyboard grade selects (data-driven) — not exercised in a browser; grain toggle has no UI yet; Gemini grade list untouched (R8). No new failure mode.
 - Next: R6 (test-first).
+
+## 2026-11-26T18:26Z · tick 12 · R6
+- Test-first: tests/gates/r6.test.ts — `watermark` template at 1080×1920: alpha bbox area < 2%, bbox inside 8% safe margins, title escaped. RED as required: area 278460 ≥ 41472 (unknown id falls back to a big template), left 85 < margin 86. Escape already holds (guard).
+- Human input: GEMINI_API_KEY stored in gitignored .env (tests don't load it; loop stays mock, cap $0). Free models.list → 200, 65 models, Gemini 2.5–3.8 + TTS + image models, **no veo-*** → G4/H1 may need billing or an image-model provider. L1 descoped to Gemini-only per user ("don't worry it's all about gemini" / "do whatever you find convenient"), `approved:` recorded.
+- Next: R6 implementation.
