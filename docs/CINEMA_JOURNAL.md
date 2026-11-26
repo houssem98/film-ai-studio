@@ -36,3 +36,8 @@
 - Fixed tsc error in r2 gate (`typeof job` narrowed to null) — annotation only, no assertion touched. fadeblack midpoint probed opaque black on yuva420p.
 - New failure mode: vitest from Git Bash (`cd /c/...`) dies at collection "Cannot read properties of undefined (reading 'config')" on every suite — run gates from PowerShell.
 - Next: R3 (test-first).
+
+## 2026-11-26T18:00Z · tick 6 · R3
+- Test-first: tests/gates/r3.test.ts — 7 presets + `none` through the real clip path (`buildVisualColorAndFramingFilters` with `cameraMove`, cover fit, fps), lossless x264 on 2s testsrc2 270×480; asserts exit 0, exact res, 60 frames (uncapped), SSIM vs none < 0.97, none vs source > 0.99.
+- Gate `npx vitest run tests/gates/r3.test.ts` RED as required: builder not exported → beforeAll TypeError. No new failure mode.
+- Next: R3 implementation (export builder, `CameraMove` type, preset filters).
