@@ -61,3 +61,8 @@
 - Test-first: tests/gates/r5.test.ts — static mid-gray (lossless) through the real clip filter path with `colorGrade` + `filmGrain`; first two luma frames compared.
 - Gate `npx vitest run tests/gates/r5.test.ts` RED as required: grain on PSNR = Infinity; mma_cinematic YAVG 128 == natural 128 (unknown preset falls back). Grain-off identity already holds (guard). No new failure mode.
 - Next: R5 implementation (mma_cinematic preset in templates.ts, temporal `noise=` when filmGrain).
+
+## 2026-11-26T18:19Z · tick 11 · R5
+- Implemented `mma_cinematic` preset (contrast 1.22, sat 0.92, bright −0.05, teal shadows / warm mids) + `filmGrain` → luma temporal `noise=c0s=12:c0f=t+u`. Gate `npx vitest run tests/gates/r5.test.ts` GREEN 3/3 (2.5s); tsc 0; suite 7 files / 26 tests; gate-guard clean; roadmap-check 0. R5 closed.
+- Preset auto-lists in editor/storyboard grade selects (data-driven) — not exercised in a browser; grain toggle has no UI yet; Gemini grade list untouched (R8). No new failure mode.
+- Next: R6 (test-first).

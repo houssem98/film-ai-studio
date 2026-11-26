@@ -49,7 +49,7 @@ flowchart TD
     R2["R2 · Clip-to-clip xfade transitions"]:::done
     R3["R3 · Camera-move presets"]:::done
     R4["R4 · Speed ramp"]:::done
-    R5["R5 · mma_cinematic grade + film grain"]:::next
+    R5["R5 · mma_cinematic grade + film grain"]:::done
     R6["R6 · Watermark template"]:::next
     R7["R7 · Beat detection"]:::next
     R8["R8 · Fight Edit template + director mode (mocked Gemini)"]:::todo
@@ -167,7 +167,7 @@ flowchart TD
 - [x] R4 · Speed ramp · deps: T00 · gate: `npx vitest run tests/gates/r4.test.ts`
   - files: server/services/renderWorker.ts#speedRamp, src/types/studio.ts#speedRamp, tests/gates/r4.test.ts
   - assert: pure segment builder: dur 4s, speed 1.0, ramp at 1.5s to 0.4 → source ranges [in, in+1.5] and [in+1.5, in+2.5] exactly; render duration == clip duration ±1 frame; audio and video stream durations within 50 ms
-- [ ] R5 · mma_cinematic grade + film grain · deps: T00 · gate: `npx vitest run tests/gates/r5.test.ts`
+- [x] R5 · mma_cinematic grade + film grain · deps: T00 · gate: `npx vitest run tests/gates/r5.test.ts`
   - files: src/constants/templates.ts#mma_cinematic, server/services/renderWorker.ts#noise=, tests/gates/r5.test.ts
   - assert: static mid-gray input, grain on → consecutive-frame PSNR < 45 dB; grain off → consecutive frames identical; mma_cinematic YAVG < natural YAVG on the same input
 - [ ] R6 · Watermark template · deps: T00 · gate: `npx vitest run tests/gates/r6.test.ts`

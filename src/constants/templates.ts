@@ -356,6 +356,16 @@ export const COLOR_GRADE_PRESETS: Record<ColorGradePreset, ColorGradePresetDefin
     brightness: 0.01,
     cssFilter: 'contrast(1.14) saturate(1.24) brightness(1.01)',
   },
+  mma_cinematic: {
+    id: 'mma_cinematic',
+    label: 'MMA Cinematic',
+    description: 'Crushed blacks, teal shadows, warm skin — pair with film grain',
+    contrast: 1.22,
+    saturation: 0.92,
+    brightness: -0.05,
+    colorBalance: 'rs=-0.08:gs=0.02:bs=0.08:rm=0.04:bm=-0.02:rh=0.04:bh=-0.03',
+    cssFilter: 'contrast(1.22) saturate(0.92) brightness(0.95) hue-rotate(-6deg)',
+  },
 };
 
 export const SPEED_PRESETS: Array<{ value: number; label: string }> = [

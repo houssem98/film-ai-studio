@@ -34,7 +34,8 @@ export type ColorGradePreset =
   | 'fight_night_grit'
   | 'noir_bw'
   | 'golden_hour'
-  | 'vivid_broadcast';
+  | 'vivid_broadcast'
+  | 'mma_cinematic';
 
 export type FitMode = 'contain' | 'cover' | 'slow_push';
 
@@ -280,6 +281,7 @@ export interface ClipProperties {
   saturation?: number;
   brightness?: number;
   vignette?: boolean;
+  filmGrain?: boolean;
   letterbox?: boolean;
   duckMusic?: boolean;
   templateId?: MotionTemplateId;

@@ -363,6 +363,9 @@ export function buildVisualColorAndFramingFilters(
   if (preset.colorBalance) {
     filters.push(`colorbalance=${preset.colorBalance}`);
   }
+  if (props?.filmGrain) {
+    filters.push('noise=c0s=12:c0f=t+u');
+  }
   if (props?.vignette) {
     filters.push('vignette=PI/4');
   }
