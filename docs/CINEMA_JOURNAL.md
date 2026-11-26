@@ -170,3 +170,8 @@
 - Gate `npx vitest run tests/gates/g6.test.ts` GREEN 4/4; tsc 0; suite 17 files / 70 tests; gate-guard clean; roadmap-check 0. G6 closed.
 - Knock-on: G4 safety test posts a paid Veo shot via API → now 402 at $0 cap (cap working as intended). Its setup grants USD 100 and restores 0; assertion untouched.
 - Next: per scheduler (C1).
+
+## 2026-11-26T19:40Z · tick 31 · C1
+- Test-first: tests/gates/c1.test.ts pins `POST /api/projects/:id/character-shots {character: {name?, description?, wardrobe, refImageAssetId}, shots: ShotSpec[]}` → 202 `{jobs}`; job.spec.prompt contains the character wardrobe (overrides a per-shot wardrobe) and job.spec.refImageAssetId === the uploaded PNG asset. Read "prompt contains refImageAssetId" as the submitted spec carrying it — an asset id inside model text is meaningless. Missing id / unknown id / another owner's image → 400 ×3.
+- Gate `npx vitest run tests/gates/c1.test.ts` RED as required: 2/2 (route absent → 404). No new failure mode.
+- Next: C1 implementation (resolve owned image asset → refImage path server-side; never accept raw paths).
