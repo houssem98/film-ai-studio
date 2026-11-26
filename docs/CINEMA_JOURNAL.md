@@ -190,3 +190,10 @@
 - Implemented gen/continuity.ts: 4 binary questions (identity, outfit, grade/light, artefacts); `checkContinuity` asks each n = 5 times per adjacent pair, question passes on strict majority, pair passes only if every question does; judge rejected if its id is the director (GEMINI_MODELS.analysis), Veo default, or a provider id. `VEO_DEFAULT_MODEL` exported. Default judge `gemini-2.5-pro` — unverified id until H1; no live judge adapter yet (YAGNI until H1).
 - Gate `npx vitest run tests/gates/c2.test.ts` GREEN 3/3; tsc 0; suite 19 files / 75 tests; gate-guard clean; roadmap-check 0. C2 closed.
 - No new failure mode. Next: per scheduler.
+
+## 2026-11-26T20:14Z · tick 35 · K2
+- Convening 1 (base 80b16e5, last pre-gateway commit — K1 head does not exist yet; head c572305). Seats A/B fresh Opus 5.5 high, chair Opus 5.5 xhigh; seats share the maker's model (reduced independence).
+- Raised 14 · CONFIRMED 13 · REJECTED 1 (R1-7, network trap not vacuous). Groups: blocker 2 (D1 project delete resets cap; D2 Veo bills ≥ 4 s but cap charges requested), major 2 (D3 unlimited identities via /auth/switch — pre-existing; D4 unbounded polls + one owner holds the serial worker), minor 4 (D5 G2 cancel gate blind; D6 orphans on delete/cancel-during-ingest; D7 off-grid durations; D8 Veo drops refImage). CHAIR: fail · RECONVENE.
+- tests/gates/k2_1.test.ts: 8/9 red as required; D5 proven by mutation. docs/councils/K2.md written.
+- D3 needs a design/product decision (global cap vs auth-switch model) → will escalate after the code fixes land; convening 2 after that ruling.
+- Next: fix D1, D2, D4, D6, D7, D8 until k2_1 is green.
