@@ -56,3 +56,8 @@
 - Implemented `SpeedRamp` + exported `buildSpeedRampSegments` (≤2 segments). Video: piecewise `setpts` over the handle-extended window (R2 links use the last segment's speed for tail room). Audio: asplit → atrim → per-segment atempo → concat. Gate `npx vitest run tests/gates/r4.test.ts` GREEN 3/3 (14.8s); tsc 0; suite 6 files / 23 tests; gate-guard clean; roadmap-check 0. R4 closed.
 - Gap: A/V ≤ 50 ms is padded by anullsrc/canvas, so audio ramp timing is only proven to build, not to land; R9 e2e should catch drift. No new failure mode.
 - Next: R5 (test-first).
+
+## 2026-11-26T18:15Z · tick 10 · R5
+- Test-first: tests/gates/r5.test.ts — static mid-gray (lossless) through the real clip filter path with `colorGrade` + `filmGrain`; first two luma frames compared.
+- Gate `npx vitest run tests/gates/r5.test.ts` RED as required: grain on PSNR = Infinity; mma_cinematic YAVG 128 == natural 128 (unknown preset falls back). Grain-off identity already holds (guard). No new failure mode.
+- Next: R5 implementation (mma_cinematic preset in templates.ts, temporal `noise=` when filmGrain).
