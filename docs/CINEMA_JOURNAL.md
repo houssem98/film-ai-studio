@@ -128,3 +128,8 @@
 - Gate `npx vitest run tests/gates/g2.test.ts` GREEN 5/5 (4.6s); tsc 0; suite 13 files / 50 tests; gate-guard clean; roadmap-check 0. G2 closed.
 - New failure mode: gate's second owner came from a cookieless /api/auth/me, which always falls back to the shared default user → "another owner" was the same owner. Setup fixed to POST /api/auth/switch; assertions unchanged (stronger, not looser).
 - Next: G3 (test-first).
+
+## 2026-11-26T19:08Z · tick 23 · G3
+- Test-first: tests/gates/g3.test.ts pins `CameraPreset` + `ShotSpec {subject, wardrobe, action, camera, aspect, duration, seed}` (studio.ts), `CAMERA_PROMPTS` + `buildShotPrompt(spec, maxChars)` (gen/cameraPrompts.ts), `GenerationProvider.maxPromptChars`. 7 presets → non-empty fragment; prompt contains subject, wardrobe, fragment, "9:16"; 8 k-char subject → ≤ mock max and still keeps fragment + aspect.
+- Gate `npx vitest run tests/gates/g3.test.ts` RED as required: 9/9 (cameraPrompts.ts missing). tsc red until types land. No new failure mode.
+- Next: G3 implementation.
