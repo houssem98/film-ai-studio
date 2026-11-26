@@ -77,7 +77,7 @@ flowchart TD
   end
   subgraph K["Councils — independent review before every human gate (protocol: docs/CINEMA_COUNCIL.md)"]
     K1["K1 · Council: render engine before ref-parity review"]:::todo
-    K2["K2 · Council: generation gateway before real spend"]:::next
+    K2["K2 · Council: generation gateway before real spend ⚑"]:::human
     K3["K3 · Council: full product before ship"]:::todo
   end
   subgraph S["Ship"]
@@ -250,6 +250,8 @@ flowchart TD
 - [ ] K2 · Council: generation gateway before real spend · deps: G4, G5, G6 · gate: `npx tsc --noEmit && npx vitest run`
   - files: docs/councils/K2.md#VERDICT: pass
   - assert: diff base = K1 head..HEAD; spend paths and the mock default attacked first; every confirmed finding has a test that was red and is now green; ≤ 2 convenings
+  - esc: K2 finding D3 (docs/councils/K2.md) — bound total spend across identities before any paid provider: pick a global all-owner cap and/or gate POST /api/auth/switch (no session for an existing email, no free account minting); then convening 2
+  - state: escalated
 - [ ] K3 · Council: full product before ship · deps: D2, C2, R12, R13 · gate: `npx tsc --noEmit && npx vitest run`
   - files: docs/councils/K3.md#VERDICT: pass
   - assert: diff base = K2 head..HEAD; every confirmed finding has a test that was red and is now green; ≤ 2 convenings

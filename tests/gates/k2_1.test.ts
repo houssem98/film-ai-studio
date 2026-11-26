@@ -17,7 +17,7 @@ type Job = { id: string; status: string; assetId: string | null; spec: GenSpec }
 const TERMINAL = ['completed', 'failed', 'cancelled'];
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const shot = (duration: number, seed = 1) => ({ prompt: 'k2 shot', aspect: '9:16', duration, seed });
+const shot = (duration: number, seed = 1) => ({ prompt: 'k2 shot', aspect: '9:16' as const, duration, seed });
 
 let baseUrl = '';
 let fixture = '';

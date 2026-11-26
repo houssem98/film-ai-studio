@@ -5,7 +5,9 @@ import { buildCharacterShots, type CharacterProfile, resolveCharacterImage } fro
 import type { GenSpec } from '../services/gen/provider.ts';
 import {
   activeGenerationProvider,
+  activeJobCount,
   cancelGenerationJob,
+  MAX_ACTIVE_JOBS_PER_OWNER,
   enqueueGenerationJobs,
   getOwnedGenerationJob,
   mapGenerationJob,
@@ -18,6 +20,8 @@ export const generationRouter = Router();
 const ASPECTS = new Set(['9:16', '16:9', '1:1']);
 const str = (v: unknown, max: number) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
 const optStr = (v: unknown, max: number) => v === undefined || str(v, max);
+// Timeline is 30 fps: requested lengths snap to whole frames so outputs and billing match exactly.
+const snap = (d: number) => Math.max(1, Math.round(d * 30)) / 30;
 const timing = (v: { aspect?: unknown; duration?: unknown; seed?: unknown }) =>
   typeof v.aspect === 'string' &&
   ASPECTS.has(v.aspect) &&
@@ -30,14 +34,14 @@ const timing = (v: { aspect?: unknown; duration?: unknown; seed?: unknown }) =>
 function parseShot(s: unknown): GenSpec | null {
   const v = s as Partial<GenSpec> | null;
   if (!v || !str(v.prompt, 2000) || !timing(v)) return null;
-  return { prompt: v.prompt!.trim(), aspect: v.aspect!, duration: v.duration!, seed: v.seed! };
+  return { prompt: v.prompt!.trim(), aspect: v.aspect!, duration: snap(v.duration!), seed: v.seed! };
 }
 
 function parseShotSpec(s: unknown): ShotSpec | null {
   const v = s as Partial<ShotSpec> | null;
   if (!v || !str(v.subject, 500) || !optStr(v.wardrobe, 500) || !optStr(v.action, 500) || !timing(v)) return null;
   if (typeof v.camera !== 'string' || !(v.camera in CAMERA_PROMPTS)) return null;
-  return { subject: v.subject!, wardrobe: v.wardrobe, action: v.action, camera: v.camera, aspect: v.aspect!, duration: v.duration!, seed: v.seed! };
+  return { subject: v.subject!, wardrobe: v.wardrobe, action: v.action, camera: v.camera, aspect: v.aspect!, duration: snap(v.duration!), seed: v.seed! };
 }
 
 function parseList<T>(raw: unknown, parse: (s: unknown) => T | null): T[] | null {
@@ -50,6 +54,10 @@ function parseList<T>(raw: unknown, parse: (s: unknown) => T | null): T[] | null
 function enqueueWithinCap(req: AuthenticatedRequest, res: Response, projectId: string, specs: GenSpec[]): void {
   if (!activeGenerationProvider()) {
     res.status(503).json({ error: 'Configured generation provider is not available.' });
+    return;
+  }
+  if (activeJobCount(req.user!.id) + specs.length > MAX_ACTIVE_JOBS_PER_OWNER) {
+    res.status(429).json({ error: `At most ${MAX_ACTIVE_JOBS_PER_OWNER} generation jobs may be queued or running per account.` });
     return;
   }
   const spend = spendCap(req.user!.id, specs);

@@ -197,3 +197,9 @@
 - tests/gates/k2_1.test.ts: 8/9 red as required; D5 proven by mutation. docs/councils/K2.md written.
 - D3 needs a design/product decision (global cap vs auth-switch model) → will escalate after the code fixes land; convening 2 after that ruling.
 - Next: fix D1, D2, D4, D6, D7, D8 until k2_1 is green.
+
+## 2026-11-26T20:21Z · tick 36 · K2
+- Fixed D1 (append-only generation_spend ledger), D2 (billedSeconds: Veo 4–8 s, Wan frames/16), D4 (poll deadlines; fair owner order via started_at; ≤ 40 active jobs/owner → 429), D6 (delete aborts project jobs; completion + asset row in one transaction while running, else files removed), D7 (30 fps snap; mock renders by frame count), D8 (Veo sends refImage bytes).
+- Gate `npx vitest run tests/gates/k2_1.test.ts` GREEN 9/9; tsc 0; suite 20 files / 84 tests (50 s); gate-guard clean; roadmap-check 0. Test-only edit: `shot()` helper aspect typed `as const` (tsc), no assertion touched.
+- ESCALATE K2: finding D3 — bound total spend across identities (global cap and/or gate /auth/switch); design decision, not the loop's. Convening 2 after the ruling.
+- No new failure mode. Next: scheduler.

@@ -18,7 +18,8 @@ export const mockProvider: GenerationProvider = {
     const file = path.join(outDir, `mock-${spec.seed}.mp4`);
     await execFileAsync('ffmpeg', [
       '-v', 'error', '-y',
-      '-f', 'lavfi', '-i', `testsrc2=s=${SIZE[spec.aspect]}:r=30:d=${spec.duration}`,
+      '-f', 'lavfi', '-i', `testsrc2=s=${SIZE[spec.aspect]}:r=30`,
+      '-frames:v', String(Math.max(1, Math.round(spec.duration * 30))),
       '-vf', `hue=h=${spec.seed % 360}`,
       '-c:v', 'libx264', '-preset', 'ultrafast', '-threads', '1', '-pix_fmt', 'yuv420p',
       '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact',

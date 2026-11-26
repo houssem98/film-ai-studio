@@ -5,6 +5,7 @@ import {
   getOwnedProject,
   requireAuth,
 } from '../middleware/auth.ts';
+import { abortProjectGenerations } from '../services/gen/worker.ts';
 import { deleteStorageObject } from '../services/storage.ts';
 import { createDefaultTracks } from '../services/timelineHelpers.ts';
 import { mapAssetRow } from './media.ts';
@@ -319,6 +320,7 @@ projectsRouter.delete('/:projectId', requireAuth, (req: AuthenticatedRequest, re
     .prepare(`SELECT storage_object_path, thumbnail_object_path FROM media_assets WHERE project_id = ?`)
     .all(project.id) as Array<{ storage_object_path: string; thumbnail_object_path: string | null }>;
 
+  abortProjectGenerations(project.id);
   db.prepare(`DELETE FROM projects WHERE id = ? AND owner_id = ?`).run(project.id, req.user!.id);
 
   for (const a of assets) {

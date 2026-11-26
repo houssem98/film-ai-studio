@@ -136,10 +136,19 @@ export function getDb(): Database.Database {
       status TEXT NOT NULL,
       spec_json TEXT NOT NULL,
       cost_usd REAL NOT NULL DEFAULT 0,
+      started_at TEXT,
       output_asset_id TEXT,
       error TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
+    );
+
+    -- Append-only committed generation spend; survives project/job deletion (no project FK).
+    CREATE TABLE IF NOT EXISTS generation_spend (
+      job_id TEXT PRIMARY KEY,
+      owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      cost_usd REAL NOT NULL,
+      created_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS usage_events (
@@ -161,11 +170,14 @@ export function getDb(): Database.Database {
     CREATE INDEX IF NOT EXISTS idx_generations_status ON generation_jobs(status, created_at ASC);
   `);
 
-  // generation_jobs predates cost_usd on DBs created between G2 and G6.
-  const genCols = db.prepare(`PRAGMA table_info(generation_jobs)`).all() as Array<{ name: string }>;
-  if (!genCols.some((c) => c.name === 'cost_usd')) {
-    db.exec(`ALTER TABLE generation_jobs ADD COLUMN cost_usd REAL NOT NULL DEFAULT 0`);
-  }
+  // generation_jobs predates cost_usd / started_at on DBs created between G2 and K2.
+  const genCols = (db.prepare(`PRAGMA table_info(generation_jobs)`).all() as Array<{ name: string }>).map((c) => c.name);
+  if (!genCols.includes('cost_usd')) db.exec(`ALTER TABLE generation_jobs ADD COLUMN cost_usd REAL NOT NULL DEFAULT 0`);
+  if (!genCols.includes('started_at')) db.exec(`ALTER TABLE generation_jobs ADD COLUMN started_at TEXT`);
+  db.exec(
+    `INSERT OR IGNORE INTO generation_spend (job_id, owner_id, cost_usd, created_at)
+     SELECT id, owner_id, cost_usd, created_at FROM generation_jobs`,
+  );
 
   seedDefaultUser(db);
   dbInstance = db;

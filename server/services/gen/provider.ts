@@ -11,5 +11,7 @@ export interface GenerationProvider {
   id: string;
   maxPromptChars: number;
   costPerSecondUsd: number;
+  // Seconds the provider will bill for this spec (e.g. Veo's 4 s minimum); default spec.duration.
+  billedSeconds?(spec: GenSpec): number;
   submit(spec: GenSpec, outDir: string, signal?: AbortSignal): Promise<{ file: string }>;
 }

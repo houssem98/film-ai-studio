@@ -7,6 +7,8 @@ const TEMPLATE = JSON.parse(fs.readFileSync(new URL('./workflows/wan22_i2v.json'
 // Wan 2.2 A14B 720p class; both sides multiples of 16.
 const SIZE = { '9:16': [720, 1280], '16:9': [1280, 720], '1:1': [960, 960] } as const;
 const WAN_FPS = 16;
+// Wan clip length must be 4n + 1 frames.
+const wanFrames = (seconds: number) => 4 * Math.max(1, Math.round((seconds * WAN_FPS) / 4)) + 1;
 
 type OutputFile = { filename: string; subfolder: string; type: string };
 
@@ -32,12 +34,22 @@ function findVideo(outputs: Record<string, Record<string, unknown>>): OutputFile
 }
 
 // ComfyUI runs as a separate HTTP service (GPL-3.0; never linked or bundled).
-export function createComfyProvider({ baseUrl, pollMs = 5000 }: { baseUrl: string; pollMs?: number }): GenerationProvider {
+export function createComfyProvider({
+  baseUrl,
+  pollMs = 5000,
+  timeoutMs = 30 * 60_000,
+}: {
+  baseUrl: string;
+  pollMs?: number;
+  timeoutMs?: number;
+}): GenerationProvider {
   return {
     id: 'comfyui',
     maxPromptChars: 2000,
     costPerSecondUsd: 0.1, // rented-GPU estimate per output second, unverified until H1
+    billedSeconds: (spec) => wanFrames(spec.duration) / WAN_FPS,
     async submit(spec, outDir, signal) {
+      const deadline = Date.now() + timeoutMs;
       if (!spec.refImage) throw new Error('Wan 2.2 I2V needs a reference image (refImage).');
       const call = (p: string, init: () => RequestInit = () => ({})) =>
         withRetry(`comfyui ${p.split('?')[0]}`, async () => {
@@ -61,7 +73,7 @@ export function createComfyProvider({ baseUrl, pollMs = 5000 }: { baseUrl: strin
         prompt: spec.prompt,
         image: up.subfolder ? `${up.subfolder}/${up.name}` : up.name,
         seed: spec.seed,
-        frames: 4 * Math.max(1, Math.round((spec.duration * WAN_FPS) / 4)) + 1,
+        frames: wanFrames(spec.duration),
         width,
         height,
       });
@@ -80,6 +92,7 @@ export function createComfyProvider({ baseUrl, pollMs = 5000 }: { baseUrl: strin
       let entry: History | undefined;
       for (;;) {
         if (signal?.aborted) throw new Error('Generation cancelled');
+        if (Date.now() > deadline) throw new Error(`ComfyUI job timed out after ${Math.round(timeoutMs / 1000)} s.`);
         entry = ((await (await call(`/history/${queued.prompt_id}`)).json()) as Record<string, History>)[queued.prompt_id];
         if (entry) break;
         await new Promise((r) => setTimeout(r, pollMs));
