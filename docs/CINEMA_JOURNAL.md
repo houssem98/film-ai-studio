@@ -91,3 +91,8 @@
 - Gate `npx vitest run tests/gates/r7.test.ts tests/holdout/r7.holdout.test.ts` GREEN 3/3 — holdout looked at once, after dev tuning. tsc 0; suite 10 files / 32 tests; gate-guard clean; roadmap-check 0. R7 closed.
 - Limits: onset-based, no tempo grid — real music with off-beat transients will over-detect; R9/D1 should snap to a grid if needed. No new failure mode.
 - Next: scheduler says R11 (MediaPipe, esc-heavy) — R8 still blocked on R1 fonts.
+
+## 2026-11-26T19:35Z · tick 16 · R11
+- ESCALATE R11: human supplies tests/fixtures/face_clip.mp4 (own footage, ≤ 10 s, one face visible ≥ 90% of frames and moving across frame) + approves `python -m pip install mediapipe` (py 3.12.10 present, mediapipe absent) and the face_landmarker.task download.
+- Gate deliberately not written yet: without the fixture it is red only for "file missing" (proves nothing) and would sit red in every later `npx vitest run`. Write it test-first the tick the fixture lands. Planned interface: `trackFaces(file, {python?}) → {width, height, isolated, frames: (box|null)[], path: {cx,cy}[]}`.
+- No new failure mode. Next: L1.

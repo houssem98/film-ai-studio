@@ -55,7 +55,7 @@ flowchart TD
     R8["R8 · Fight Edit template + director mode (mocked Gemini)"]:::todo
     R9["R9 · E2E fight-edit render from fixtures"]:::todo
     R10["R10 · Human ref-parity review ⚑"]:::todo
-    R11["R11 · Face tracking + face camera moves (MediaPipe sidecar) ⚑"]:::next
+    R11["R11 · Face tracking + face camera moves (MediaPipe sidecar) ⚑"]:::human
     R12["R12 · Upscale stage for deep zooms (Real-ESRGAN) ⚑"]:::todo
     R13["R13 · Generated eye/face macro inserts"]:::todo
   end
@@ -188,6 +188,7 @@ flowchart TD
   - files: scripts/face_track.py, server/services/faceTrack.ts#trackFaces, server/services/renderWorker.ts#track_face, src/types/studio.ts#punch_in_face, tests/fixtures/face_clip.mp4, tests/gates/r11.test.ts
   - assert: on tests/fixtures/face_clip.mp4 face detected on ≥ 90% of frames; smoothed path frame-to-frame jump < 2% of frame width; `track_face` render → face re-detected on output has centre within 10% of frame centre on ≥ 90% of frames; `punch_in_face` → face bbox ≥ 35% of output width at peak; source crop width never < 360 px (≤ 3x, no mush); clip with no face → falls back to centre push, exit 0; python or mediapipe missing → error names the missing piece; helper runs as `python -I`
   - esc: human supplies tests/fixtures/face_clip.mp4 (own gym footage, file entering repo) and approves `pip install mediapipe` + the face_landmarker.task model download
+  - state: escalated
 - [ ] R12 · Upscale stage for deep zooms (Real-ESRGAN) · deps: R11, G2 · gate: `npx vitest run tests/gates/r12.test.ts`
   - files: server/services/upscale.ts#UpscaleProvider, tests/gates/r12.test.ts
   - assert: provider default `none` (offline, asserted); zoom factor > 2 with upscale on → crop routed through the upscaler before final scale (filtergraph / job order asserted); adapter contract against a stub (realesrgan-ncnn-vulkan CLI or ComfyUI node): args, tiling flag, output stored, stub failure → `failed` with reason; zero real GPU or network calls
