@@ -85,3 +85,9 @@
 - Fixture check before freezing found `adelay`+`atrim` shifted clicks to 0.047s and cut 120 BPM to 19.80s → offset moved into the aevalsrc expression; truth cutoff `< DUR−0.01` so the real 19.97s click at 143 BPM isn't scored as an extra. Re-verified: clicks at 0.250/0.750…, all files 20.000s.
 - Gate `npx vitest run tests/gates/r7.test.ts tests/holdout/r7.holdout.test.ts` RED as required: module missing. New failure mode: adelay/atrim on lavfi aevalsrc drops leading samples — verify generated fixtures by sample, not by filter intent.
 - Next: R7 implementation (server/services/beats.ts#detectBeats).
+
+## 2026-11-26T18:45Z · tick 15 · R7
+- Implemented server/services/beats.ts `detectBeats`: ffmpeg → mono 22.05 kHz f32 → 11.6 ms log-energy frames → positive flux → peaks above local (±1.5 s) mean + 2σ, 100 ms min gap. Tuned only on a scratch dev set (88/131/171 BPM noise amp 0.1, 110/150 BPM amp 0.2, other seeds): 100% matched, 0 extras, max err 11 ms.
+- Gate `npx vitest run tests/gates/r7.test.ts tests/holdout/r7.holdout.test.ts` GREEN 3/3 — holdout looked at once, after dev tuning. tsc 0; suite 10 files / 32 tests; gate-guard clean; roadmap-check 0. R7 closed.
+- Limits: onset-based, no tempo grid — real music with off-beat transients will over-detect; R9/D1 should snap to a grid if needed. No new failure mode.
+- Next: scheduler says R11 (MediaPipe, esc-heavy) — R8 still blocked on R1 fonts.

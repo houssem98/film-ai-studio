@@ -51,7 +51,7 @@ flowchart TD
     R4["R4 · Speed ramp"]:::done
     R5["R5 · mma_cinematic grade + film grain"]:::done
     R6["R6 · Watermark template"]:::done
-    R7["R7 · Beat detection"]:::next
+    R7["R7 · Beat detection"]:::done
     R8["R8 · Fight Edit template + director mode (mocked Gemini)"]:::todo
     R9["R9 · E2E fight-edit render from fixtures"]:::todo
     R10["R10 · Human ref-parity review ⚑"]:::todo
@@ -173,7 +173,7 @@ flowchart TD
 - [x] R6 · Watermark template · deps: T00 · gate: `npx vitest run tests/gates/r6.test.ts`
   - files: server/services/motionGraphics.ts#watermark, tests/gates/r6.test.ts
   - assert: PNG alpha bbox area < 2% of frame; bbox inside safe margins; text escaped
-- [ ] R7 · Beat detection · deps: T00 · gate: `npx vitest run tests/gates/r7.test.ts tests/holdout/r7.holdout.test.ts`
+- [x] R7 · Beat detection · deps: T00 · gate: `npx vitest run tests/gates/r7.test.ts tests/holdout/r7.holdout.test.ts`
   - files: server/services/beats.ts#detectBeats, tests/gates/r7.test.ts, tests/holdout/r7.holdout.test.ts
   - assert: improvement set — ffmpeg click track 120 BPM 20s → ≥95% true beats matched ±30 ms, ≤5% extra detections; holdout — 97 and 143 BPM with pink-noise bed at −20 dB, same thresholds; holdout file written before beats.ts exists, never edited after
 - [ ] R8 · Fight Edit template + director mode (mocked Gemini) · deps: R1, R5, R6 · gate: `npx vitest run tests/gates/r8.test.ts`
