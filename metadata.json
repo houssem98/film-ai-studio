@@ -1,0 +1,8 @@
+{
+  "name": "FrameForge",
+  "description": "AI Video Production Studio — Upload footage, analyze scenes, direct storyboards, edit multi-track timelines, compose motion graphics, and export verified MP4 videos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
