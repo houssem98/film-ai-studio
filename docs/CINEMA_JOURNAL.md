@@ -227,3 +227,8 @@
 - FIGHT_EDIT_TEMPLATE (templates.ts) + planAthleteEdit (gemini.ts, label athlete_edit, injectable client; shots capped 10, <8 throws, captions cut to 7 words, blank hook → fighter name, enums coerced, durations weighted to fill 34s after 3s hook). `npx vitest run tests/gates/r8.test.ts` GREEN 6/6 · tsc 0 · suite 21 files / 91 tests · gate-guard clean · roadmap-check 0.
 - New failure mode: PS 5.1 `Set-Content -Encoding utf8` writes a BOM → roadmap-check parsed 0 tasks, said "ledger closed", and --write-graph deleted 181 ledger lines. Restored from HEAD; ledger edits via sed/Edit only. Checker should reject 0 tasks / strip BOM (drift candidate).
 - Next: R9.
+
+## 2026-11-27T21:02Z · tick 41 · R9
+- Test-first: wrote tests/gates/r9.test.ts (10 hue-rotated testsrc2 clips cut on detected beats of a synthetic 120 BPM click+bed track, 8 cinematic_caption graphics, mma_cinematic, vertical_social). `npx vitest run tests/gates/r9.test.ts` → RED 1/5: LUFS off by 3.6 LU (single-pass loudnorm on peaky music). Format, cuts-on-beat (frame-diff vs detectBeats(out)), ≥8 caption overlays (spawn argv), wall time (~70 s) already green.
+- Committed `cinema(R9): gate`. New failure mode: loudnorm single pass misses −14 on high-crest-factor music.
+- Next: R9 implementation (loudness).
