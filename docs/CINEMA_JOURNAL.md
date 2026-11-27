@@ -262,3 +262,8 @@
 - server/services/upscale.ts: UpscaleProvider, createRealEsrganNcnn (args -i -o -s -n -t -f png), activeUpscaler (config.upscaleProvider default none), needsUpscale (>2x), prepareDeepZoomClip (crop→frames → upscaler → scale; failed+reason). Gate setup fix: recorder kept execFile's promisify.custom.
 - `npx vitest run tests/gates/r12.test.ts` GREEN 4/4 · tsc 0 · suite 24 files / 108 tests · gate-guard clean · roadmap-check 0. Stays open: escalated (binary + weights + GPU). Gap noted: renderWorker not yet routing static deep crops through prepareDeepZoomClip (no installable upscaler until approval).
 - Next: R13.
+
+## 2026-11-27T21:48Z · tick 47 · R13
+- Test-first: tests/gates/r13.test.ts from 5 asserts (synthetic blur/sharp testsrc2 videos + synthetic tracks for frame choice; main clip split around a 2 s mock insert; spy judge; fetch trap). RED: insert.ts missing.
+- Committed `cinema(R13): gate`. No new failure mode.
+- Next: R13 implementation (insert.ts, eye_macro/face_macro presets).
