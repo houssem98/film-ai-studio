@@ -287,3 +287,13 @@
 - Test-first: tests/gates/d2.test.ts from 2 asserts (API golden path with @google/genai SDK mocked: upload photo/hook/music → POST fight-edit/plan → character-shots (mock) → fight-edit/assemble → render → download 200; journal must name an existing D2 browser screenshot). RED 2/2 (plan route 404, no screenshot).
 - Browser plan: no Playwright in repo; drive installed Edge over CDP (DOM.setFileInputFiles for uploads, Page.captureScreenshot) — real browser, no new dependency.
 - Committed `cinema(D2): gate`. Next: routes + fightShotSpecs + FightEditWizard.tsx, then the browser run.
+
+## 2026-11-27T22:23Z · tick 52 · D2
+- Built: routes fight-edit/plan + fight-edit/assemble (plan re-clamped server-side; assets must be the caller's in-project video/audio), src/utils/fightEdit.ts fightShotSpecs, FightEditWizard.tsx (3 steps) + "Fight Edit" nav page; AthleteEditPlan/Shot types moved to src/types/studio.ts.
+- Real browser: `node scripts/browser-golden.mjs` → headless Edge over CDP typed name/brief, attached photo/hook/music via DOM.setFileInputFiles, clicked plan → generate (mock) → render; download 200. SDK stubbed via node --import resolve hook (scripts/golden/), no Gemini call. browser screenshot: docs/evidence/d2-golden.png
+- Next: D2 gate + verify chain.
+
+## 2026-11-27T22:48Z · tick 52b · D2
+- `npx vitest run tests/gates/d2.test.ts` GREEN 2/2 · tsc 0 · gate-guard clean. Not closed: full suite red under load.
+- New failure mode: 4 full-length E2E renders (R9, D1, D2, R11) + mock generation in parallel saturate 8 cores → unrelated timeouts (R9 cut check 5 s, K2 D7 60 s, R11 no-face render fails in-suite but 8/8 alone). R9 measurements moved into beforeAll (equal strength); vitest maxWorkers 4 added (suite 426 s, still 1 red: R11 no-face).
+- Next: capture the R11 in-suite render error, fix root cause, then close D2.

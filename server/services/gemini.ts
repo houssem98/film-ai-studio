@@ -5,7 +5,7 @@ import { logEvent } from '../logger.ts';
 import { FIGHT_EDIT_TEMPLATE } from '../../src/constants/templates.ts';
 import type {
   AspectRatio,
-  CameraMove,
+  AthleteEditPlan,
   ColorGradePreset,
   FitMode,
   MotionTemplateId,
@@ -623,19 +623,7 @@ export async function synthesizeTtsWav(params: {
   });
 }
 
-export interface AthleteEditShot {
-  description: string;
-  captionLine: string;
-  duration: number;
-  cameraMove: CameraMove;
-  transition: TransitionType;
-}
-
-export interface AthleteEditPlan {
-  hookText: string;
-  hookSeconds: number;
-  shots: AthleteEditShot[];
-}
+export type { AthleteEditPlan, AthleteEditShot } from '../../src/types/studio.ts';
 
 // Director mode for the fight_edit template. The model only proposes; everything is clamped to the template.
 export async function planAthleteEdit(

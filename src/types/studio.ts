@@ -4,6 +4,7 @@ export type StudioPage =
   | 'media'
   | 'studio'
   | 'storyboard'
+  | 'fightedit'
   | 'templates'
   | 'queue'
   | 'exports'
@@ -409,4 +410,19 @@ export interface ServerHealth {
     ttsStandard: string;
     ttsExpressive: string;
   };
+}
+
+// Fight-edit director output (server/services/gemini.ts#planAthleteEdit).
+export interface AthleteEditShot {
+  description: string;
+  captionLine: string;
+  duration: number;
+  cameraMove: CameraMove;
+  transition: TransitionType;
+}
+
+export interface AthleteEditPlan {
+  hookText: string;
+  hookSeconds: number;
+  shots: AthleteEditShot[];
 }

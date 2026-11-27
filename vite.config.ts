@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
@@ -33,6 +34,11 @@ export default defineConfig(() => {
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
+    },
+    // Gate files render full-length MP4s with multi-threaded ffmpeg; more parallel files than this
+    // oversubscribes the CPU and times out unrelated gates.
+    test: {
+      maxWorkers: 4,
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

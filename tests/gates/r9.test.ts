@@ -38,6 +38,9 @@ describe('R9 E2E fight-edit render from fixtures', () => {
   let cookie = '';
   let out = '';
   let renderMs = Infinity;
+  let integrated = NaN;
+  let cutTimes: number[] = [];
+  let outBeats: number[] = [];
   let detectBeats: (file: string) => Promise<number[]>;
 
   const api = (p: string, init: RequestInit = {}) =>
@@ -182,6 +185,29 @@ describe('R9 E2E fight-edit render from fixtures', () => {
     expect(job?.status).toBe('completed');
     out = path.join(dataDir, 'out.mp4');
     fs.writeFileSync(out, Buffer.from(await (await fetch(`${baseUrl}${job!.downloadUrl}`)).arrayBuffer()));
+
+    // Output measurements run here (seconds of decode under a loaded suite); the tests below only assert.
+    const { stderr } = await execFileAsync('ffmpeg', ['-hide_banner', '-nostats', '-i', out, '-af', 'ebur128', '-f', 'null', '-']);
+    integrated = Number([...stderr.matchAll(/I:\s+(-?[\d.]+) LUFS/g)].at(-1)![1]);
+    const fw = 36;
+    const fh = 64;
+    const { stdout } = await execFileAsync(
+      'ffmpeg',
+      ['-v', 'error', '-i', out, '-vf', `scale=${fw}:${fh}`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+      { encoding: 'buffer', maxBuffer: 1 << 28 },
+    );
+    const buf = stdout as unknown as Buffer;
+    const size = fw * fh * 3;
+    const frames = Math.floor(buf.length / size);
+    const diff = [0];
+    for (let f = 1; f < frames; f += 1) {
+      let s = 0;
+      for (let j = 0; j < size; j += 1) s += Math.abs(buf[f * size + j] - buf[(f - 1) * size + j]);
+      diff.push(s / size);
+    }
+    const median = [...diff].sort((a, b) => a - b)[Math.floor(diff.length / 2)];
+    cutTimes = diff.flatMap((d, f) => (d > Math.max(8, 4 * median) ? [f / FPS] : []));
+    outBeats = await detectBeats(out);
   }, RENDER_BUDGET_MS + 60_000);
 
   afterAll(async () => {
@@ -205,36 +231,14 @@ describe('R9 E2E fight-edit render from fixtures', () => {
     expect(Math.abs(Number(probe.format.duration) - TOTAL)).toBeLessThanOrEqual(0.1);
   });
 
-  it('−14 ±1 LUFS', async () => {
-    const { stderr } = await execFileAsync('ffmpeg', ['-hide_banner', '-nostats', '-i', out, '-af', 'ebur128', '-f', 'null', '-']);
-    const integrated = Number([...stderr.matchAll(/I:\s+(-?[\d.]+) LUFS/g)].at(-1)![1]);
+  it('−14 ±1 LUFS', () => {
     expect(Math.abs(integrated + 14)).toBeLessThanOrEqual(1);
   });
 
-  it('every cut within 1 frame of a detected beat', async () => {
-    const fw = 36;
-    const fh = 64;
-    const { stdout } = await execFileAsync(
-      'ffmpeg',
-      ['-v', 'error', '-i', out, '-vf', `scale=${fw}:${fh}`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
-      { encoding: 'buffer', maxBuffer: 1 << 28 },
-    );
-    const buf = stdout as unknown as Buffer;
-    const size = fw * fh * 3;
-    const frames = Math.floor(buf.length / size);
-    const diff = [0];
-    for (let f = 1; f < frames; f += 1) {
-      let s = 0;
-      for (let j = 0; j < size; j += 1) s += Math.abs(buf[f * size + j] - buf[(f - 1) * size + j]);
-      diff.push(s / size);
-    }
-    const median = [...diff].sort((a, b) => a - b)[Math.floor(diff.length / 2)];
-    const cutTimes = diff.flatMap((d, f) => (d > Math.max(8, 4 * median) ? [f / FPS] : []));
+  it('every cut within 1 frame of a detected beat', () => {
     expect(cutTimes.length).toBe(CLIPS - 1);
-
-    const beats = await detectBeats(out);
     for (const c of cutTimes) {
-      const nearest = Math.min(...beats.map((b) => Math.abs(b - c)));
+      const nearest = Math.min(...outBeats.map((b) => Math.abs(b - c)));
       expect(nearest).toBeLessThanOrEqual(1 / FPS);
     }
   });

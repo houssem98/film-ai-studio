@@ -11,9 +11,11 @@ import {
   Menu,
   Settings,
   Sparkles,
+  Swords,
   Wand2,
   X,
 } from 'lucide-react';
+import { FightEditWizard } from './components/fightedit/FightEditWizard.tsx';
 import { DashboardPage } from './components/dashboard/DashboardPage.tsx';
 import { VideoStudioPage } from './components/editor/VideoStudioPage.tsx';
 import { MediaLibraryPage } from './components/media/MediaLibraryPage.tsx';
@@ -52,6 +54,7 @@ const NAV_ITEMS: Array<{
   { id: 'media', label: 'Media Library', icon: Layers },
   { id: 'studio', label: 'Video Studio', icon: Clapperboard },
   { id: 'storyboard', label: 'Storyboard', icon: Sparkles },
+  { id: 'fightedit', label: 'Fight Edit', icon: Swords },
   { id: 'templates', label: 'Templates', icon: Wand2 },
   { id: 'queue', label: 'Render Queue', icon: Activity },
   { id: 'exports', label: 'Export History', icon: Download },
@@ -497,6 +500,8 @@ export default function App() {
               onOpenStudio={() => navigateTo('studio')}
             />
           ) : null}
+
+          {page === 'fightedit' ? <FightEditWizard /> : null}
 
           {page === 'templates' ? (
             <TemplatesPage
