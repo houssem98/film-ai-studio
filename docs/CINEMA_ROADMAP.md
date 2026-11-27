@@ -56,7 +56,7 @@ flowchart TD
     R9["R9 · E2E fight-edit render from fixtures"]:::done
     R10["R10 · Human ref-parity review ⚑"]:::todo
     R11["R11 · Face tracking + face camera moves (MediaPipe sidecar) ⚑"]:::done
-    R12["R12 · Upscale stage for deep zooms (Real-ESRGAN) ⚑"]:::next
+    R12["R12 · Upscale stage for deep zooms (Real-ESRGAN) ⚑"]:::human
     R13["R13 · Generated eye/face macro inserts"]:::next
   end
   subgraph G["Generation gateway — mock-first, $0"]
@@ -195,6 +195,7 @@ flowchart TD
   - files: server/services/upscale.ts#UpscaleProvider, tests/gates/r12.test.ts
   - assert: provider default `none` (offline, asserted); zoom factor > 2 with upscale on → crop routed through the upscaler before final scale (filtergraph / job order asserted); adapter contract against a stub (realesrgan-ncnn-vulkan CLI or ComfyUI node): args, tiling flag, output stored, stub failure → `failed` with reason; zero real GPU or network calls
   - esc: downloading the Real-ESRGAN binary + weights (license via L1) and any GPU run
+  - state: escalated
 - [ ] R13 · Generated eye/face macro inserts · deps: R11, G2, G3, C2 · gate: `npx vitest run tests/gates/r13.test.ts`
   - files: server/services/gen/insert.ts#buildEyeInsert, server/services/gen/cameraPrompts.ts#eye_macro, tests/gates/r13.test.ts
   - assert: source frame = the tracked frame with largest face bbox × highest Laplacian variance; ShotSpec uses that frame as refImage, preset eye_macro or face_macro, 2s, 9:16; mock provider → insert placed at the chosen timeline point with a transition; continuity check called with (source frame, insert); no network calls

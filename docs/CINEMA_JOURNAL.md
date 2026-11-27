@@ -252,3 +252,8 @@
 - scripts/face_track.py (python -I, FaceLandmarker VIDEO mode, exit 3 names mediapipe) + server/services/faceTrack.ts (trackFaces w/ .faces.json cache, smoothFacePath ±7 avg + 0.015/frame rate limit, faceCropWindows ≥360 px, faceMoveFilters keyframed crop + zoompan) + renderWorker framing override; CameraMove += track_face, punch_in_face. Fixture: 120/120 frames detected.
 - `npx vitest run tests/gates/r11.test.ts` GREEN 8/8 · tsc 0 · suite 23 files / 104 tests · gate-guard clean (r11 setup rewritten at equal strength: upload dedupe 200→reuse asset; output re-detection moved into beforeAll after 5 s test timeouts under load) · roadmap-check 0.
 - Next: R12 / R13 / D1 / K1 / K2 runnable.
+
+## 2026-11-27T21:41Z · tick 46 · R12
+- Test-first: tests/gates/r12.test.ts from 4 asserts (stub CLI via process.execPath, child_process recorder for job order, fetch trap). RED 3/4 (upscale.ts missing, config.upscaleProvider undefined).
+- ESCALATE R12: downloading the Real-ESRGAN binary + weights and any GPU run (L1 defers the weights). state: escalated. Building the stub-gated adapter as $0 prep so the gate is green when a human approves.
+- Next: R12 adapter (same tick), then R13.
