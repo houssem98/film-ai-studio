@@ -232,3 +232,8 @@
 - Test-first: wrote tests/gates/r9.test.ts (10 hue-rotated testsrc2 clips cut on detected beats of a synthetic 120 BPM click+bed track, 8 cinematic_caption graphics, mma_cinematic, vertical_social). `npx vitest run tests/gates/r9.test.ts` → RED 1/5: LUFS off by 3.6 LU (single-pass loudnorm on peaky music). Format, cuts-on-beat (frame-diff vs detectBeats(out)), ≥8 caption overlays (spawn argv), wall time (~70 s) already green.
 - Committed `cinema(R9): gate`. New failure mode: loudnorm single pass misses −14 on high-crest-factor music.
 - Next: R9 implementation (loudness).
+
+## 2026-11-27T21:12Z · tick 42 · R9
+- Fix: renderWorker loudnessChain — audio-only measure passes (≤4, via execFile) through the final chain; while loudnorm output < −14.5, raise a pre-gain into an alimiter at −2 dBFS (gain += 2·deficit). Fixture: src −21.3 LUFS / PLR ≈ 20 dB → single pass −17.6, now within ±1.
+- `npx vitest run tests/gates/r9.test.ts` GREEN 5/5 (render ~110 s, was ~70 s: measure passes demux all inputs) · tsc 0 · suite 22 files / 96 tests · gate-guard clean · roadmap-check 0.
+- Next: R11 / D1 / K1 / K2 runnable.

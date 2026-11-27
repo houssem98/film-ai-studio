@@ -53,7 +53,7 @@ flowchart TD
     R6["R6 · Watermark template"]:::done
     R7["R7 · Beat detection"]:::done
     R8["R8 · Fight Edit template + director mode (mocked Gemini)"]:::done
-    R9["R9 · E2E fight-edit render from fixtures"]:::next
+    R9["R9 · E2E fight-edit render from fixtures"]:::done
     R10["R10 · Human ref-parity review ⚑"]:::todo
     R11["R11 · Face tracking + face camera moves (MediaPipe sidecar) ⚑"]:::next
     R12["R12 · Upscale stage for deep zooms (Real-ESRGAN) ⚑"]:::todo
@@ -72,11 +72,11 @@ flowchart TD
   subgraph C["Consistency + director"]
     C1["C1 · Character profile injected into every ShotSpec"]:::done
     C2["C2 · Continuity QC (judged)"]:::done
-    D1["D1 · Brief → shot list → timeline auto-assembly"]:::todo
+    D1["D1 · Brief → shot list → timeline auto-assembly"]:::next
     D2["D2 · Fight Edit wizard UI"]:::todo
   end
   subgraph K["Councils — independent review before every human gate (protocol: docs/CINEMA_COUNCIL.md)"]
-    K1["K1 · Council: render engine before ref-parity review"]:::todo
+    K1["K1 · Council: render engine before ref-parity review"]:::next
     K2["K2 · Council: generation gateway before real spend ⚑"]:::next
     K3["K3 · Council: full product before ship"]:::todo
   end
@@ -180,7 +180,7 @@ flowchart TD
 - [x] R8 · Fight Edit template + director mode (mocked Gemini) · deps: R1, R5, R6 · gate: `npx vitest run tests/gates/r8.test.ts`
   - files: src/constants/templates.ts#fight_edit, server/services/gemini.ts#athlete_edit, tests/gates/r8.test.ts
   - assert: mocked Gemini JSON → 8–10 shots; every captionLine ≤ 7 words; hookText non-empty; out-of-enum cameraMove/transition coerced to defaults; total 37s ±0.5; no network call made
-- [ ] R9 · E2E fight-edit render from fixtures · deps: R2, R3, R4, R7, R8 · gate: `npx vitest run tests/gates/r9.test.ts`
+- [x] R9 · E2E fight-edit render from fixtures · deps: R2, R3, R4, R7, R8 · gate: `npx vitest run tests/gates/r9.test.ts`
   - files: tests/gates/r9.test.ts
   - assert: 10 testsrc2 clips + synthetic 120 BPM music + 8 captions → 1080×1920, 30fps, 37s ±0.1, h264+aac; −14 ±1 LUFS; every cut within 1 frame of a detected beat; ≥ 8 caption overlays; render wall time < 8 min (else shrink fixture — never raise timeout)
 - [ ] R10 · Human ref-parity review · deps: K1 · gate: `human`

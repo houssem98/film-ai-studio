@@ -1,4 +1,5 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
+import { promisify } from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
 import { COLOR_GRADE_PRESETS, getMotionTemplate } from '../../src/constants/templates.ts';
@@ -55,6 +56,7 @@ const XFADE: Partial<Record<TransitionType, { name: string; duration: number }>>
 
 const clipSpeed = (clip: TimelineClip) => Math.min(2.0, Math.max(0.25, clip.properties?.speed ?? 1));
 
+const execFileAsync = promisify(execFile);
 const activeProcesses = new Map<string, ChildProcess>();
 const cancelledJobs = new Set<string>();
 let activeCount = 0;
@@ -377,6 +379,26 @@ export function buildVisualColorAndFramingFilters(
   }
 
   return filters;
+}
+
+// loudnorm alone limits only a few dB, so quiet, peaky mixes land well under -14 LUFS. Measure the
+// audio-only mix through the final chain and raise a pre-gain into a -2 dBFS limiter until it lands.
+async function loudnessChain(inputArgs: string[], audioGraph: string): Promise<string> {
+  const loudnorm = 'loudnorm=I=-14:TP=-1.5:LRA=11';
+  let pre = '';
+  let gain = 0;
+  for (let pass = 0; pass < 4; pass += 1) {
+    const { stderr } = await execFileAsync(
+      'ffmpeg',
+      ['-hide_banner', '-nostats', ...inputArgs, '-filter_complex', `${audioGraph};[mixm]${pre}${loudnorm}:print_format=json[m]`, '-map', '[m]', '-f', 'null', '-'],
+      { maxBuffer: 1 << 26 },
+    );
+    const outputI = Number(JSON.parse(stderr.slice(stderr.lastIndexOf('{'), stderr.lastIndexOf('}') + 1)).output_i);
+    if (!Number.isFinite(outputI) || outputI >= -14.5) break;
+    gain += 2 * (-14 - outputI);
+    pre = `volume=${gain.toFixed(2)}dB,alimiter=limit=0.7943:level=false,`;
+  }
+  return `,${pre}${loudnorm}`;
 }
 
 function runFfmpegWithProgress(
@@ -829,6 +851,7 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
 
     // Audio mixing with slow-motion atempo, sidechain music ducking, and loudness normalization
     updateJobStatus(jobId, 'mixing_audio', 36, 'Preparing multi-track cinematic audio mix');
+    const audioStart = filterParts.length;
     filterParts.push(`anullsrc=r=48000:cl=stereo:d=${totalDuration.toFixed(3)}[audbase]`);
     const baseAudioMixLabels: string[] = ['[audbase]'];
     const narrationMixLabels: string[] = [];
@@ -914,14 +937,15 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
       finalMixLabels.push(...narrationMixLabels, ...musicMixLabels);
     }
 
-    const normSuffix = totalDuration >= 1.5 && activeAudioClips.length > 0 ? ',loudnorm=I=-14:TP=-1.5:LRA=11' : '';
-
     if (finalMixLabels.length === 1) {
       filterParts.push(`[audbase]anull[aout]`);
     } else {
-      filterParts.push(
-        `${finalMixLabels.join('')}amix=inputs=${finalMixLabels.length}:duration=first:dropout_transition=0:normalize=0${normSuffix}[aout]`,
-      );
+      const mix = `${finalMixLabels.join('')}amix=inputs=${finalMixLabels.length}:duration=first:dropout_transition=0:normalize=0`;
+      const norm =
+        totalDuration >= 1.5 && activeAudioClips.length > 0
+          ? await loudnessChain(ffmpegArgs.slice(1), [...filterParts.slice(audioStart), `${mix}[mixm]`].join(';'))
+          : '';
+      filterParts.push(`${mix}${norm}[aout]`);
     }
 
     const tempMp4 = path.join(workDir, 'output.mp4');
