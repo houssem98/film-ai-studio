@@ -186,6 +186,14 @@ describe('D1 brief → shot list → timeline auto-assembly', () => {
     expect(renderMs).toBeLessThan(RENDER_BUDGET_MS);
   }, 60_000);
 
+  it('(grown) caption overlays render the cinematic_caption template, not the opening_title fallback', async () => {
+    const { getMotionTemplate, FIGHT_EDIT_TEMPLATE } = await import('../../src/constants/templates.ts');
+    expect(getMotionTemplate(FIGHT_EDIT_TEMPLATE.captionTemplate).id).toBe('cinematic_caption');
+    expect(getMotionTemplate('watermark').id).toBe('watermark');
+    const captions = clips.filter((c) => /^cap\d+$/.test(c.id));
+    for (const c of captions) expect(c.properties.templateId).toBe('cinematic_caption');
+  });
+
   it('hook clip at 0s', () => {
     const hookClip = clips.find((c) => c.assetId === hookAssetId)!;
     expect(hookClip.startOnTimelineSeconds).toBe(0);

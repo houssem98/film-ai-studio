@@ -72,8 +72,8 @@ flowchart TD
   subgraph C["Consistency + director"]
     C1["C1 · Character profile injected into every ShotSpec"]:::done
     C2["C2 · Continuity QC (judged)"]:::done
-    D1["D1 · Brief → shot list → timeline auto-assembly"]:::next
-    D2["D2 · Fight Edit wizard UI"]:::todo
+    D1["D1 · Brief → shot list → timeline auto-assembly"]:::done
+    D2["D2 · Fight Edit wizard UI"]:::next
   end
   subgraph K["Councils — independent review before every human gate (protocol: docs/CINEMA_COUNCIL.md)"]
     K1["K1 · Council: render engine before ref-parity review"]:::next
@@ -239,7 +239,7 @@ flowchart TD
 - [x] C2 · Continuity QC (judged) · deps: C1, G2 · gate: `npx vitest run tests/gates/c2.test.ts`
   - files: server/services/gen/continuity.ts, tests/gates/c2.test.ts
   - assert: binary questions per shot pair, n = 5, majority verdict; judge model id ≠ generator and director ids; mocked judge answers → expected verdicts
-- [ ] D1 · Brief → shot list → timeline auto-assembly · deps: R9, C1, G2 · gate: `npx vitest run tests/gates/d1.test.ts`
+- [x] D1 · Brief → shot list → timeline auto-assembly · deps: R9, C1, G2 · gate: `npx vitest run tests/gates/d1.test.ts`
   - files: server/services/timelineHelpers.ts#buildFightEditTimeline, tests/gates/d1.test.ts
   - assert: mocked director + mock provider → render passes every R9 ffprobe assert; hook clip at 0s; captions start on beat-snapped shot starts
 - [ ] D2 · Fight Edit wizard UI · deps: D1 · gate: `npx tsc --noEmit && npx vitest run tests/gates/d2.test.ts`

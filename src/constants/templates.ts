@@ -218,6 +218,44 @@ export const MOTION_TEMPLATES: MotionTemplateDefinition[] = [
       safeMarginPercent: 8,
     },
   },
+  {
+    id: 'cinematic_caption',
+    name: 'Cinematic Caption',
+    category: 'Narrative',
+    description: 'Serif small-caps line in the lower third, no box, soft shadow (fight edit). Arabic renders RTL.',
+    defaultDurationSeconds: 3.0,
+    defaultParams: {
+      title: 'Reaching the top may be easy',
+      subtitle: '',
+      kicker: '',
+      accentColor: '#FFFFFF',
+      backgroundColor: '#000000',
+      textColor: '#FFFFFF',
+      fontSize: 44,
+      position: 'bottom_center',
+      animation: 'fade',
+      safeMarginPercent: 8,
+    },
+  },
+  {
+    id: 'watermark',
+    name: 'Corner Watermark',
+    category: 'Closing',
+    description: 'Small semi-transparent handle in the top corner for the whole edit.',
+    defaultDurationSeconds: 37.0,
+    defaultParams: {
+      title: '@frameforge',
+      subtitle: '',
+      kicker: '',
+      accentColor: '#FFFFFF',
+      backgroundColor: '#000000',
+      textColor: '#FFFFFF',
+      fontSize: 24,
+      position: 'center', // ignored: the watermark always sits top-right
+      animation: 'none',
+      safeMarginPercent: 6,
+    },
+  },
 ];
 
 export function getMotionTemplate(id: MotionTemplateId): MotionTemplateDefinition {

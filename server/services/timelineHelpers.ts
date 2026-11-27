@@ -1,4 +1,4 @@
-import { getMotionTemplate } from '../../src/constants/templates.ts';
+import { FIGHT_EDIT_TEMPLATE, getMotionTemplate } from '../../src/constants/templates.ts';
 import type {
   MediaAsset,
   StoryboardItem,
@@ -7,6 +7,7 @@ import type {
   TimelineTrack,
 } from '../../src/types/studio.ts';
 import { newId } from '../db.ts';
+import type { AthleteEditPlan } from './gemini.ts';
 
 export function createDefaultTracks(projectId: string): TimelineTrack[] {
   return [
@@ -196,4 +197,91 @@ export function buildTimelineFromStoryboard(params: {
   }
 
   return { tracks, clips };
+}
+
+const HANDLE_SECONDS = 0.25; // source kept before each shot so xfade transitions have room
+
+// Director plan + generated shots → fight-edit timeline: hook at 0, every cut on a detected beat,
+// one cinematic caption per shot starting on its (beat-snapped) cut, music under the whole edit.
+export function buildFightEditTimeline(p: {
+  projectId: string;
+  tracks: TimelineTrack[];
+  plan: AthleteEditPlan;
+  hookAssetId: string;
+  shotAssetIds: string[];
+  musicAssetId: string;
+  beats: number[];
+  fps?: number;
+}): TimelineClip[] {
+  const t = FIGHT_EDIT_TEMPLATE;
+  const fps = p.fps ?? 30;
+  const trackId = (type: TimelineTrack['type']) => p.tracks.find((x) => x.type === type)!.id;
+  const snap = (s: number) => Math.round(s * fps) / fps;
+  // Nearest beat to `target` that leaves at least 1 s after `min`; no beats → frame grid.
+  const onBeat = (target: number, min: number) => {
+    const ok = p.beats.filter((b) => b >= min + 1 && b < t.totalSeconds - 1);
+    return snap(ok.length ? ok.reduce((a, b) => (Math.abs(b - target) < Math.abs(a - target) ? b : a)) : Math.max(target, min + 1));
+  };
+
+  const starts: number[] = [];
+  let planned = p.plan.hookSeconds;
+  for (const shot of p.plan.shots) {
+    starts.push(onBeat(planned, starts.at(-1) ?? 0));
+    planned += shot.duration;
+  }
+  const end = (k: number) => starts[k + 1] ?? t.totalSeconds;
+
+  const base = (id: string, type: TimelineTrack['type'], start: number, dur: number, extra: Partial<TimelineClip>): TimelineClip => ({
+    id,
+    projectId: p.projectId,
+    trackId: trackId(type),
+    assetId: null,
+    label: id,
+    startOnTimelineSeconds: start,
+    sourceInSeconds: 0,
+    sourceOutSeconds: dur,
+    durationSeconds: dur,
+    properties: { volume: 0, fadeInSeconds: 0, fadeOutSeconds: 0, transition: 'cut', opacity: 1 },
+    ...extra,
+  });
+  const look = { fitMode: 'cover' as const, colorGrade: t.colorGrade, filmGrain: t.filmGrain };
+  const caption = (id: string, title: string, start: number, dur: number) =>
+    base(id, 'graphics', start, dur, {
+      properties: {
+        volume: 0, fadeInSeconds: 0, fadeOutSeconds: 0, transition: 'cut', opacity: 1,
+        templateId: t.captionTemplate,
+        templateParams: { ...getMotionTemplate(t.captionTemplate).defaultParams, title },
+      },
+    });
+
+  const clips: TimelineClip[] = [
+    base('hook', 'video', 0, starts[0], {
+      assetId: p.hookAssetId,
+      properties: { volume: 1, fadeInSeconds: 0, fadeOutSeconds: 0, transition: 'cut', opacity: 1, ...look },
+    }),
+    caption('hooktext', p.plan.hookText, 0, starts[0] - 0.2),
+  ];
+  p.plan.shots.forEach((shot, k) => {
+    const dur = end(k) - starts[k];
+    clips.push(
+      base(`shot${k}`, 'video', starts[k], dur, {
+        assetId: p.shotAssetIds[k],
+        sourceInSeconds: HANDLE_SECONDS,
+        sourceOutSeconds: HANDLE_SECONDS + dur,
+        properties: {
+          volume: 0, fadeInSeconds: 0, fadeOutSeconds: 0, opacity: 1, ...look,
+          transition: shot.transition,
+          cameraMove: shot.cameraMove,
+        },
+      }),
+    );
+    if (shot.captionLine) clips.push(caption(`cap${k}`, shot.captionLine, starts[k], dur - 0.2));
+  });
+  clips.push(
+    base('music', 'music', 0, t.totalSeconds, {
+      assetId: p.musicAssetId,
+      properties: { volume: 1, fadeInSeconds: 0, fadeOutSeconds: 0.5, transition: 'cut', opacity: 1 },
+    }),
+  );
+  return clips;
 }

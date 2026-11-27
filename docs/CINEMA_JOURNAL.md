@@ -277,3 +277,8 @@
 - Test-first: tests/gates/d1.test.ts from 3 asserts (mocked planAthleteEdit → 9 shots → mock provider via POST /generations + worker → buildFightEditTimeline with detected beats → vertical_social render; R9 checks: format/duration/LUFS/≥8 caption overlays/wall time; hook at 0; captions on beat-snapped shot starts). RED: buildFightEditTimeline is not a function (director + generation path already ran).
 - Committed `cinema(D1): gate`. No new failure mode.
 - Next: D1 implementation.
+
+## 2026-11-27T22:10Z · tick 50 · D1
+- buildFightEditTimeline (timelineHelpers): hook at 0 → shot starts snapped to nearest detected beat (≥1 s apart) → shots with 0.25 s handles, plan transition/cameraMove, mma_cinematic + grain → cinematic caption per shot on its cut, hook text over hook → music 0–37.
+- New failure mode (latent since R1/R9): cinematic_caption + watermark were never in MOTION_TEMPLATES → getMotionTemplate fell back to opening_title, so renders drew title cards; R9's overlay count could not see it. Registered both; D1 gate grown with a template-identity check (red before fix). tests/unit/studio.test.ts count 10 → 12 (equal strength, now rasterizes 2 more).
+- `npx vitest run tests/gates/d1.test.ts` GREEN 4/4 (render ~87 s) · tsc 0 · suite 26 files / 117 tests · gate-guard clean · roadmap-check 0. Next: D2 / K1 / K2.

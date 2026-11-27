@@ -54,10 +54,10 @@ describe('FrameForge studio utilities & motion graphics engine', () => {
     expect(duration).toBe(8);
   });
 
-  it('rasterizes all 10 motion graphics templates into transparent RGBA PNGs', async () => {
+  it('rasterizes all 12 motion graphics templates into transparent RGBA PNGs', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ff-gfx-test-'));
     try {
-      expect(MOTION_TEMPLATES).toHaveLength(10);
+      expect(MOTION_TEMPLATES).toHaveLength(12);
       for (const tpl of MOTION_TEMPLATES) {
         const outPng = path.join(tmpDir, `${tpl.id}.png`);
         await rasterizeMotionGraphicPng(tpl.id, tpl.defaultParams, 1280, 720, outPng);
