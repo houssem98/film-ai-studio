@@ -237,3 +237,8 @@
 - Fix: renderWorker loudnessChain — audio-only measure passes (≤4, via execFile) through the final chain; while loudnorm output < −14.5, raise a pre-gain into an alimiter at −2 dBFS (gain += 2·deficit). Fixture: src −21.3 LUFS / PLR ≈ 20 dB → single pass −17.6, now within ±1.
 - `npx vitest run tests/gates/r9.test.ts` GREEN 5/5 (render ~110 s, was ~70 s: measure passes demux all inputs) · tsc 0 · suite 22 files / 96 tests · gate-guard clean · roadmap-check 0.
 - Next: R11 / D1 / K1 / K2 runnable.
+
+## 2026-11-27T21:18Z · tick 43 · R11
+- Prep (approved esc acts): .venv (py 3.12) + `pip install mediapipe` running in background; .venv/ gitignored. face_landmarker.task (float16, Apache-2.0, sha256 64184e22…) → server/assets/models with provenance README.
+- Fixture: public-domain NASA ISS downlinks on Commons (1080p). New failure mode: Wikimedia 429 after ffmpeg HTTP-seek burst (UA flag misplaced) → back off, retry next tick with UA before -i.
+- Next: R11 fixture clip, then gate.

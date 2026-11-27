@@ -7,3 +7,6 @@ coverage/
 .env*
 !.env.example
 .frameforge-data/
+
+# R11 face tracking: project-local python env
+.venv/
