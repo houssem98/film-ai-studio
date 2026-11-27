@@ -19,6 +19,7 @@ import type {
 import { config } from '../config.ts';
 import { getDb, newId, recordUsageEvent } from '../db.ts';
 import { logEvent } from '../logger.ts';
+import { faceMoveFilters, trackFaces, type FaceMove, type FaceTrack } from './faceTrack.ts';
 import { probeRenderVerification } from './ffprobe.ts';
 import { rasterizeMotionGraphicPng } from './motionGraphics.ts';
 import {
@@ -274,8 +275,12 @@ function cameraMoveFilters(move: CameraMove | undefined, W: number, H: number, f
   const overscan = (s: number) => `scale=${even(W * s)}:${even(H * s)}`;
   const tail = Math.max(0, dur - 0.3).toFixed(3);
   const tilt = (6 * Math.PI) / 180;
+  const pushIn = zoom(`1+0.15*min(1,it/${dur.toFixed(3)})`);
   const moves: Record<Exclude<CameraMove, 'none'>, string[]> = {
-    push_in: zoom(`1+0.15*min(1,it/${dur.toFixed(3)})`),
+    push_in: pushIn,
+    // Face moves on footage go through faceMoveFilters; stills fall back to the centred move.
+    track_face: pushIn,
+    punch_in_face: zoom(`if(lt(it,0.067),1+0.15*it/0.067,1.15)`),
     pull_out: zoom(`1.15-0.15*min(1,it/${dur.toFixed(3)})`),
     crash_zoom: zoom(`1+0.4*(1-pow(1-min(1,it/0.25),3))`),
     punch_in: zoom(`if(lt(it,0.067),1+0.15*it/0.067,1.15)`),
@@ -303,9 +308,11 @@ export function buildVisualColorAndFramingFilters(
   fps: number,
   dur: number,
   isImage: boolean,
+  framing?: string[],
 ): string[] {
-  const filters: string[] = [];
-  const ci = props?.cropInsets;
+  // `framing` (face moves) replaces crop insets, fit and camera move.
+  const filters: string[] = [...(framing ?? [])];
+  const ci = !framing && props?.cropInsets;
   if (ci && (ci.top > 0.004 || ci.right > 0.004 || ci.bottom > 0.004 || ci.left > 0.004)) {
     const l = Math.min(0.4, Math.max(0, Number(ci.left) || 0));
     const r = Math.min(0.4, Math.max(0, Number(ci.right) || 0));
@@ -321,7 +328,9 @@ export function buildVisualColorAndFramingFilters(
   const fitMode = props?.fitMode || 'contain';
   const totalFrames = Math.max(2, Math.round(dur * fps));
 
-  if (fitMode === 'cover') {
+  if (framing) {
+    // already cropped and scaled to W×H
+  } else if (fitMode === 'cover') {
     filters.push(`scale=${W}:${H}:force_original_aspect_ratio=increase`, `crop=${W}:${H}`, 'setsar=1');
   } else if (fitMode === 'slow_push') {
     if (isImage) {
@@ -346,7 +355,7 @@ export function buildVisualColorAndFramingFilters(
       'setsar=1',
     );
   }
-  filters.push(...cameraMoveFilters(props?.cameraMove, W, H, fps, dur));
+  if (!framing) filters.push(...cameraMoveFilters(props?.cameraMove, W, H, fps, dur));
 
   const preset = COLOR_GRADE_PRESETS[props?.colorGrade || 'natural'] ?? COLOR_GRADE_PRESETS.natural;
   const contrast = Math.min(2, Math.max(0.4, props?.contrast ?? preset.contrast));
@@ -537,6 +546,7 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
       hasAudio?: boolean;
       sourceDuration?: number;
       overlayPngPath?: string;
+      faceTrack?: FaceTrack;
     }> = [];
 
     const activeAudioClips: Array<{
@@ -597,6 +607,7 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
           throw new Error(`Source media file missing on disk for "${clip.label}".`);
         }
 
+        const move = clip.properties?.cameraMove;
         visibleVisualClips.push({
           clip,
           trackType: track.type,
@@ -604,6 +615,10 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
           assetType: asset.type,
           hasAudio: Boolean(asset.has_audio),
           sourceDuration: Number(asset.duration_seconds) || 0,
+          faceTrack:
+            asset.type === 'video' && (move === 'track_face' || move === 'punch_in_face')
+              ? await trackFaces(absPath, `${absPath}.faces.json`)
+              : undefined,
         });
 
         if (
@@ -768,6 +783,7 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
             : '';
 
         const leadFilters: string[] = [];
+        let framing: string[] | undefined;
         if (isImage) {
           ffmpegArgs.push('-loop', '1', '-t', len.toFixed(3), '-i', item.assetPath!);
         } else {
@@ -781,6 +797,10 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
           );
           const [s0, s1] = segs;
           const span = segs.at(-1)!.sourceEnd - s0.sourceStart;
+          if (item.faceTrack) {
+            const move = clip.properties!.cameraMove as FaceMove;
+            framing = faceMoveFilters(item.faceTrack, move, W, H, fps, len, s0.sourceStart, speed);
+          }
           ffmpegArgs.push('-ss', s0.sourceStart.toFixed(3), '-t', Math.max(0.1, span).toFixed(3), '-i', item.assetPath!);
           if (s1) {
             const cut = (s0.sourceEnd - s0.sourceStart).toFixed(4);
@@ -809,7 +829,7 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
             ? `,zoompan=z='1${zoomIn}${zoomOut}':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=${W}x${H}:fps=${fps}`
             : '';
 
-        const visualChain = buildVisualColorAndFramingFilters(clip.properties, W, H, fps, dur, isImage);
+        const visualChain = buildVisualColorAndFramingFilters(clip.properties, W, H, fps, dur, isImage, framing);
         const raw = `[raw${idx}]`;
         filterParts.push(
           `[${idx}:v]${[...leadFilters, ...visualChain].join(',')},fps=${fps}${zoomFilter},format=yuva420p${fadeFilters},setpts=PTS-STARTPTS${raw}`,

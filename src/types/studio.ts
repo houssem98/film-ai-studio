@@ -258,7 +258,9 @@ export type CameraMove =
   | 'shake'
   | 'whip_pan'
   | 'dutch'
-  | 'punch_in';
+  | 'punch_in'
+  | 'track_face'
+  | 'punch_in_face';
 
 // Camera language for generated shots (prompt-level), distinct from render-time CameraMove.
 export type CameraPreset = 'crash_zoom' | 'dolly_in' | 'orbit' | 'fpv' | 'bullet_time' | 'low_angle_push' | 'handheld';

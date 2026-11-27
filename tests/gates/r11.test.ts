@@ -27,16 +27,21 @@ describe('R11 face tracking + face camera moves', () => {
   let fixtureTrack: FaceTrack;
   const outputs: Partial<Record<string, string>> = {};
   const jobErrors: Record<string, string | null> = {};
+  const outputTracks: Partial<Record<string, FaceTrack>> = {};
 
   const api = (p: string, init: RequestInit = {}) =>
     fetch(`${baseUrl}${p}`, { ...init, headers: { Cookie: cookie, ...(init.headers || {}) } });
 
+  const uploaded = new Map<string, string>();
   async function render(name: string, file: string, cameraMove: CameraMove) {
-    const form = new FormData();
-    form.append('file', new Blob([fs.readFileSync(file)], { type: 'video/mp4' }), `${name}.mp4`);
-    const up = await api(`/api/projects/${projectId}/media/upload`, { method: 'POST', body: form });
-    expect(up.status).toBe(201);
-    const assetId = ((await up.json()) as { asset: { id: string } }).asset.id;
+    if (!uploaded.has(file)) {
+      const form = new FormData();
+      form.append('file', new Blob([fs.readFileSync(file)], { type: 'video/mp4' }), `${name}.mp4`);
+      const up = await api(`/api/projects/${projectId}/media/upload`, { method: 'POST', body: form });
+      expect(up.status).toBe(201);
+      uploaded.set(file, ((await up.json()) as { asset: { id: string } }).asset.id);
+    }
+    const assetId = uploaded.get(file)!;
     const tracks = ((await (await api(`/api/projects/${projectId}`)).json()) as { timeline: { tracks: TimelineTrack[] } })
       .timeline.tracks;
     const clip = {
@@ -108,6 +113,9 @@ describe('R11 face tracking + face camera moves', () => {
     await render('track', FIXTURE, 'track_face');
     await render('punch', FIXTURE, 'punch_in_face');
     await render('noface', NO_FACE, 'track_face');
+    // Re-detection on the outputs runs here (MediaPipe on 1080×1920 takes seconds under load).
+    const { trackFaces } = await faceTrack();
+    for (const name of ['track', 'punch']) if (outputs[name]) outputTracks[name] = await trackFaces(outputs[name]!);
   }, 420_000);
 
   afterAll(async () => {
@@ -131,7 +139,7 @@ describe('R11 face tracking + face camera moves', () => {
 
   it('track_face render → face re-detected on output has centre within 10% of frame centre on ≥ 90% of frames', async () => {
     expect(jobErrors.track).toBeNull();
-    const t = await (await faceTrack()).trackFaces(outputs.track!);
+    const t = outputTracks.track!;
     expect([t.width, t.height]).toEqual([OUT_W, OUT_H]);
     const centred = t.frames.filter((f) => f && Math.abs(f.cx - 0.5) <= 0.1 && Math.abs(f.cy - 0.5) <= 0.1).length;
     expect(centred / t.frames.length).toBeGreaterThanOrEqual(0.9);
@@ -139,7 +147,7 @@ describe('R11 face tracking + face camera moves', () => {
 
   it('punch_in_face → face bbox ≥ 35% of output width at peak', async () => {
     expect(jobErrors.punch).toBeNull();
-    const t = await (await faceTrack()).trackFaces(outputs.punch!);
+    const t = outputTracks.punch!;
     expect(Math.max(0, ...t.frames.map((f) => f?.w ?? 0))).toBeGreaterThanOrEqual(0.35);
   });
 
