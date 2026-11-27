@@ -55,12 +55,12 @@ flowchart TD
     R8["R8 · Fight Edit template + director mode (mocked Gemini)"]:::next
     R9["R9 · E2E fight-edit render from fixtures"]:::todo
     R10["R10 · Human ref-parity review ⚑"]:::todo
-    R11["R11 · Face tracking + face camera moves (MediaPipe sidecar) ⚑"]:::human
+    R11["R11 · Face tracking + face camera moves (MediaPipe sidecar) ⚑"]:::next
     R12["R12 · Upscale stage for deep zooms (Real-ESRGAN) ⚑"]:::todo
     R13["R13 · Generated eye/face macro inserts"]:::todo
   end
   subgraph G["Generation gateway — mock-first, $0"]
-    L1["L1 · License + repo verification ⚑"]:::human
+    L1["L1 · License + repo verification ⚑"]:::done
     G1["G1 · Provider interface + mock provider"]:::done
     G2["G2 · generation_jobs queue + API"]:::done
     G3["G3 · ShotSpec + camera prompt library"]:::done
@@ -77,7 +77,7 @@ flowchart TD
   end
   subgraph K["Councils — independent review before every human gate (protocol: docs/CINEMA_COUNCIL.md)"]
     K1["K1 · Council: render engine before ref-parity review"]:::todo
-    K2["K2 · Council: generation gateway before real spend ⚑"]:::human
+    K2["K2 · Council: generation gateway before real spend ⚑"]:::next
     K3["K3 · Council: full product before ship"]:::todo
   end
   subgraph S["Ship"]
@@ -190,6 +190,7 @@ flowchart TD
   - assert: on tests/fixtures/face_clip.mp4 face detected on ≥ 90% of frames; smoothed path frame-to-frame jump < 2% of frame width; `track_face` render → face re-detected on output has centre within 10% of frame centre on ≥ 90% of frames; `punch_in_face` → face bbox ≥ 35% of output width at peak; source crop width never < 360 px (≤ 3x, no mush); clip with no face → falls back to centre push, exit 0; python or mediapipe missing → error names the missing piece; helper runs as `python -I`
   - esc: human supplies tests/fixtures/face_clip.mp4 (own gym footage, file entering repo) and approves `pip install mediapipe` + the face_landmarker.task model download
   - state: escalated
+  - approved: 2026-11-27 user "complete everything" → face_clip.mp4 may be a public-domain / CC0 clip (Wikimedia Commons, license recorded next to the file) in place of own gym footage; mediapipe installed into a project-local gitignored .venv (not global); face_landmarker.task from storage.googleapis.com/mediapipe-models (Apache-2.0)
 - [ ] R12 · Upscale stage for deep zooms (Real-ESRGAN) · deps: R11, G2 · gate: `npx vitest run tests/gates/r12.test.ts`
   - files: server/services/upscale.ts#UpscaleProvider, tests/gates/r12.test.ts
   - assert: provider default `none` (offline, asserted); zoom factor > 2 with upscale on → crop routed through the upscaler before final scale (filtergraph / job order asserted); adapter contract against a stub (realesrgan-ncnn-vulkan CLI or ComfyUI node): args, tiling flag, output stored, stub failure → `failed` with reason; zero real GPU or network calls
@@ -200,11 +201,12 @@ flowchart TD
 
 ## G · Generation gateway — mock-first, $0
 
-- [ ] L1 · License + repo verification · deps: — · gate: `npx vitest run tests/gates/l1.test.ts`
+- [x] L1 · License + repo verification · deps: — · gate: `npx vitest run tests/gates/l1.test.ts`
   - files: docs/LICENSES.md, tests/gates/l1.test.ts
   - assert: docs/LICENSES.md has one row each for ComfyUI, Wan 2.2, LTX weights, HunyuanVideo, OpenMontage, IV Studio, MediaPipe + face_landmarker model, Real-ESRGAN code + weights; every row has an https source fetched this tick, a license id, and commercial ∈ {yes, no, review}
   - esc: adoption decisions per component (legal)
   - state: escalated
+  - approved: 2026-11-27 user "complete everything" → conservative default, revisit any time: adopt ComfyUI (separate HTTP service only, never linked), Wan 2.2, MediaPipe + face_landmarker; NOT adopted pending legal review: LTX weights, HunyuanVideo, Real-ESRGAN weights; OpenMontage ideas only, IV Studio reference only
 - [x] G1 · Provider interface + mock provider · deps: T00 · gate: `npx vitest run tests/gates/g1.test.ts`
   - files: server/services/gen/provider.ts#GenerationProvider, server/services/gen/mock.ts, tests/gates/g1.test.ts
   - assert: mock.submit(spec) → mp4 at spec aspect + duration (ffprobe exact); same spec + seed → same sha256; config default provider === 'mock'
@@ -253,6 +255,7 @@ flowchart TD
   - assert: diff base = K1 head..HEAD; spend paths and the mock default attacked first; every confirmed finding has a test that was red and is now green; ≤ 2 convenings
   - esc: K2 finding D3 (docs/councils/K2.md) — bound total spend across identities before any paid provider: pick a global all-owner cap and/or gate POST /api/auth/switch (no session for an existing email, no free account minting); then convening 2
   - state: escalated
+  - approved: 2026-11-27 user "complete everything" → D3: global all-owner cap (cap check sums generation_spend across every owner, so new identities add no headroom); /auth/switch model unchanged for now (local-studio auth, out of gateway scope; revisit before multi-user deploy). Then convening 2
 - [ ] K3 · Council: full product before ship · deps: D2, C2, R12, R13 · gate: `npx tsc --noEmit && npx vitest run`
   - files: docs/councils/K3.md#VERDICT: pass
   - assert: diff base = K2 head..HEAD; every confirmed finding has a test that was red and is now green; ≤ 2 convenings

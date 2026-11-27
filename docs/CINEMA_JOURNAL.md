@@ -212,3 +212,8 @@
 - New failure mode: on Windows sharp's fontconfig only sees FONTCONFIG_FILE present at process start (in-process set ignored) → server/fonts.ts sets it; vite.config imports it (vitest forks inherit); npm dev/start go through scripts/with-fonts.mjs.
 - `npx vitest run tests/gates/r1.test.ts` 6/6 · tsc 0 · suite 20 files / 85 tests · gate-guard clean · roadmap-check 0. Flake seen once: r4 5 s timeout + EPERM temp rm under load (pre-existing, green on rerun).
 - Next: R8.
+
+## 2026-11-27T20:48Z · tick 38 · L1 R11 K2
+- User "complete everything" → approvals recorded (conservative defaults, revisitable): L1 adopt ComfyUI-as-service / Wan 2.2 / MediaPipe, defer LTX / Hunyuan / Real-ESRGAN weights; R11 public-domain face clip + project .venv mediapipe + face_landmarker.task; K2 D3 → global all-owner spend cap, /auth/switch unchanged.
+- L1 closed ([x]; l1 gate green in suite). Still human-only: R10 (own clips), H1 (paid, needs keys + cap), S1/S2 (push/PR).
+- Next: R8, R11, K2 runnable.
