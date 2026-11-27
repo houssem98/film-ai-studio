@@ -206,3 +206,9 @@
 
 ## 2026-11-26T20:21Z · stop
 - blocked on human: R1 (fonts + Arabic golden), R11 (face clip + mediapipe), L1 (per-component adoption), K2 (D3: total-spend bound across identities). Every other open task depends on one of these. Loop stopped; 36 ticks used of 80.
+
+## 2026-11-27T20:47Z · tick 37 · R1
+- Human approved: user downloaded-by-Claude Cinzel + Noto Naskh Arabic (OFL-1.1, github.com/google/fonts) → server/assets/fonts + fonts.conf; "complete everything" → golden approved. Gate grown: bundled fonts render ≠ sans fallback (red before wiring, green after).
+- New failure mode: on Windows sharp's fontconfig only sees FONTCONFIG_FILE present at process start (in-process set ignored) → server/fonts.ts sets it; vite.config imports it (vitest forks inherit); npm dev/start go through scripts/with-fonts.mjs.
+- `npx vitest run tests/gates/r1.test.ts` 6/6 · tsc 0 · suite 20 files / 85 tests · gate-guard clean · roadmap-check 0. Flake seen once: r4 5 s timeout + EPERM temp rm under load (pre-existing, green on rerun).
+- Next: R8.

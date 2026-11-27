@@ -45,14 +45,14 @@ flowchart TD
     T01["T01 · Ledger, graph checker, loop spec"]:::done
   end
   subgraph R["Render engine — offline, $0, ships milestone 1"]
-    R1["R1 · Cinematic caption template + Arabic RTL ⚑"]:::human
+    R1["R1 · Cinematic caption template + Arabic RTL ⚑"]:::done
     R2["R2 · Clip-to-clip xfade transitions"]:::done
     R3["R3 · Camera-move presets"]:::done
     R4["R4 · Speed ramp"]:::done
     R5["R5 · mma_cinematic grade + film grain"]:::done
     R6["R6 · Watermark template"]:::done
     R7["R7 · Beat detection"]:::done
-    R8["R8 · Fight Edit template + director mode (mocked Gemini)"]:::todo
+    R8["R8 · Fight Edit template + director mode (mocked Gemini)"]:::next
     R9["R9 · E2E fight-edit render from fixtures"]:::todo
     R10["R10 · Human ref-parity review ⚑"]:::todo
     R11["R11 · Face tracking + face camera moves (MediaPipe sidecar) ⚑"]:::human
@@ -153,11 +153,12 @@ flowchart TD
 
 ## R · Render engine — offline, $0, ships milestone 1
 
-- [ ] R1 · Cinematic caption template + Arabic RTL · deps: T00 · gate: `npx vitest run tests/gates/r1.test.ts`
-  - files: server/services/motionGraphics.ts#cinematic_caption, src/types/studio.ts#cinematic_caption, tests/gates/r1.test.ts
-  - assert: SVG contains no `<rect`; first font-family is a serif; PNG at 1080×1920 has alpha bbox centre-y ∈ [0.62H, 0.74H]; Arabic title → SVG has `direction="rtl"`; title `<script>` renders escaped
+- [x] R1 · Cinematic caption template + Arabic RTL · deps: T00 · gate: `npx vitest run tests/gates/r1.test.ts`
+  - files: server/services/motionGraphics.ts#cinematic_caption, src/types/studio.ts#cinematic_caption, tests/gates/r1.test.ts, server/fonts.ts#FONTCONFIG_FILE, server/assets/fonts/fonts.conf
+  - assert: SVG contains no `<rect`; first font-family is a serif; PNG at 1080×1920 has alpha bbox centre-y ∈ [0.62H, 0.74H]; Arabic title → SVG has `direction="rtl"`; title `<script>` renders escaped; (grown) Cinzel and Noto Naskh Arabic each render differently from the sans-serif fallback
   - esc: add OFL serif + Arabic .ttf under server/assets/fonts (files entering repo) and approve the Arabic shaping golden PNG by eye
   - state: escalated
+  - approved: 2026-11-27 user — "download it by yourself" (Cinzel + Noto Naskh Arabic, OFL-1.1, from github.com/google/fonts) then "complete everything"; golden en/ar previews checked by eye (Naskh joined, RTL, lower third)
 - [x] R2 · Clip-to-clip xfade transitions · deps: T00 · gate: `npx vitest run tests/gates/r2.test.ts`
   - files: server/services/renderWorker.ts#xfade, src/types/studio.ts#zoom_blur, tests/gates/r2.test.ts
   - assert: TransitionType gains zoom_blur, flash_black, whip; 3-clip timeline renders with duration == computeTimelineDuration ±1 frame; frame at each transition midpoint has PSNR < 30 dB against both neighbouring clips' frames; e2ePipeline still green

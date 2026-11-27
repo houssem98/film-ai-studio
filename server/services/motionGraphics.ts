@@ -1,3 +1,4 @@
+import '../fonts.ts';
 import sharp from 'sharp';
 import type { MotionTemplateId, MotionTemplateParams } from '../../src/types/studio.ts';
 

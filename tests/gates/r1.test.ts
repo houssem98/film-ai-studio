@@ -77,6 +77,23 @@ describe('R1 cinematic_caption', () => {
     expect(ar).toContain('direction="rtl"');
   });
 
+  it('bundled fonts render instead of the fallback', async () => {
+    const draw = (family: string, text: string) =>
+      sharp(
+        Buffer.from(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="200"><text x="20" y="120" font-family="${family}" font-size="64">${text}</text></svg>`,
+        ),
+      )
+        .raw()
+        .toBuffer();
+    for (const [family, text] of [
+      ['Cinzel', 'Reaching the top'],
+      ['Noto Naskh Arabic', 'هكذا انتزع ديوماندي'],
+    ]) {
+      expect((await draw(family, text)).equals(await draw('sans-serif', text))).toBe(false);
+    }
+  });
+
   it('title <script> renders escaped', () => {
     const evil = buildMotionTemplateSvg('cinematic_caption', params('<script>alert(1)</script>'), W, H);
     expect(evil).not.toContain('<script>');
