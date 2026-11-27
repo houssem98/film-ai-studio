@@ -242,3 +242,8 @@
 - Prep (approved esc acts): .venv (py 3.12) + `pip install mediapipe` running in background; .venv/ gitignored. face_landmarker.task (float16, Apache-2.0, sha256 64184e22…) → server/assets/models with provenance README.
 - Fixture: public-domain NASA ISS downlinks on Commons (1080p). New failure mode: Wikimedia 429 after ffmpeg HTTP-seek burst (UA flag misplaced) → back off, retry next tick with UA before -i.
 - Next: R11 fixture clip, then gate.
+
+## 2026-11-27T21:25Z · tick 44 · R11
+- Fixture: Commons still 429 (retry-after 600) → NASA images library instead: jsc2021m000284 (public domain) 45–49 s, 1080p, video-only, 300 KB → tests/fixtures/face_clip.mp4 + LICENSE note. .venv mediapipe 1.2.3 installed.
+- Test-first: tests/gates/r11.test.ts from 8 asserts (3 API renders: track_face, punch_in_face, no-face testsrc2; mediapipe-missing via throwaway --without-pip venv). RED: faceTrack.ts missing.
+- Committed `cinema(R11): gate`. Next: face_track.py + faceTrack.ts + renderWorker moves.

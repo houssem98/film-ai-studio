@@ -1,0 +1,4 @@
+face_clip.mp4 — 4 s excerpt (45–49 s, video only, re-encoded) of NASA video jsc2021m000284 "NASA Astronaut Candidate Marcos Berrios - Spanish Language".
+Source: https://images.nasa.gov/details/jsc2021m000284_NASA_Astronaut_Candidate_Marcos_Berrios%20-%20Spanish%20Language
+License: public domain (NASA media are generally not subject to US copyright; NASA guidelines: https://www.nasa.gov/nasa-brand-center/images-and-media/). No endorsement implied.
+Used as a face-tracking test fixture in place of own gym footage per cinema R11 approval (2026-11-27).
