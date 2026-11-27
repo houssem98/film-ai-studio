@@ -73,7 +73,7 @@ flowchart TD
     C1["C1 · Character profile injected into every ShotSpec"]:::done
     C2["C2 · Continuity QC (judged)"]:::done
     D1["D1 · Brief → shot list → timeline auto-assembly"]:::done
-    D2["D2 · Fight Edit wizard UI"]:::next
+    D2["D2 · Fight Edit wizard UI"]:::done
   end
   subgraph K["Councils — independent review before every human gate (protocol: docs/CINEMA_COUNCIL.md)"]
     K1["K1 · Council: render engine before ref-parity review"]:::next
@@ -242,7 +242,7 @@ flowchart TD
 - [x] D1 · Brief → shot list → timeline auto-assembly · deps: R9, C1, G2 · gate: `npx vitest run tests/gates/d1.test.ts`
   - files: server/services/timelineHelpers.ts#buildFightEditTimeline, tests/gates/d1.test.ts
   - assert: mocked director + mock provider → render passes every R9 ffprobe assert; hook clip at 0s; captions start on beat-snapped shot starts
-- [ ] D2 · Fight Edit wizard UI · deps: D1 · gate: `npx tsc --noEmit && npx vitest run tests/gates/d2.test.ts`
+- [x] D2 · Fight Edit wizard UI · deps: D1 · gate: `npx tsc --noEmit && npx vitest run tests/gates/d2.test.ts`
   - files: src/components/fightedit/FightEditWizard.tsx, tests/gates/d2.test.ts
   - assert: API flow upload photo + hook + music → shot list → generate (mock) → render → download 200; golden path exercised in a real browser this tick, screenshot path in journal — no browser tool → escalate
 

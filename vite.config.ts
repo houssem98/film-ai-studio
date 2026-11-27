@@ -38,7 +38,7 @@ export default defineConfig(() => {
     // Gate files render full-length MP4s with multi-threaded ffmpeg; more parallel files than this
     // oversubscribes the CPU and times out unrelated gates.
     test: {
-      maxWorkers: 4,
+      maxWorkers: 2,
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

@@ -297,3 +297,13 @@
 - `npx vitest run tests/gates/d2.test.ts` GREEN 2/2 · tsc 0 · gate-guard clean. Not closed: full suite red under load.
 - New failure mode: 4 full-length E2E renders (R9, D1, D2, R11) + mock generation in parallel saturate 8 cores → unrelated timeouts (R9 cut check 5 s, K2 D7 60 s, R11 no-face render fails in-suite but 8/8 alone). R9 measurements moved into beforeAll (equal strength); vitest maxWorkers 4 added (suite 426 s, still 1 red: R11 no-face).
 - Next: capture the R11 in-suite render error, fix root cause, then close D2.
+
+## 2026-11-27T22:57Z · tick 55 · D2
+- `npx vitest run` (maxWorkers 4): 117/119, R11 no-face GREEN this run; red = K2 D7 (`Test timed out in 60000ms`) + e2ePipeline (`expected 'verifying' to be 'completed'`). Red set shifts run to run → CPU oversubscription, not code.
+- Fix: vite.config.ts `test.maxWorkers` 4 → 2 (no assertion/timeout touched). Full suite re-running.
+- Next: suite green → gate-guard → roadmap-check → close D2.
+
+## 2026-11-27T23:04Z · tick 56 · D2
+- `npx vitest run` (maxWorkers 2): GREEN 119/119, 27/27 files, 401 s (vs 382 s at 4 workers) · tsc 0 · gate-guard clean · roadmap-check 0.
+- D2 closed → 24/32. Failure mode resolved: in-suite load timeouts were CPU oversubscription.
+- Next: K1 council.
