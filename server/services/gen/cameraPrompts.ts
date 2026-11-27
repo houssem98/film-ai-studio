@@ -8,6 +8,8 @@ export const CAMERA_PROMPTS: Record<CameraPreset, string> = {
   bullet_time: 'bullet-time freeze, camera arcs around the frozen moment',
   low_angle_push: 'low-angle camera pushing in from floor level, subject towering over frame',
   handheld: 'handheld camera with subtle organic shake, documentary feel',
+  eye_macro: 'extreme macro on one eye, iris filling the frame, razor-thin focus, slow push',
+  face_macro: 'tight macro close-up of the face, sweat beads in focus, shallow depth of field, slow push',
 };
 
 // Camera fragment + aspect are never truncated; subject/wardrobe/action give way to fit maxChars.

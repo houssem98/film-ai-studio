@@ -267,3 +267,8 @@
 - Test-first: tests/gates/r13.test.ts from 5 asserts (synthetic blur/sharp testsrc2 videos + synthetic tracks for frame choice; main clip split around a 2 s mock insert; spy judge; fetch trap). RED: insert.ts missing.
 - Committed `cinema(R13): gate`. No new failure mode.
 - Next: R13 implementation (insert.ts, eye_macro/face_macro presets).
+
+## 2026-11-27T21:54Z · tick 48 · R13
+- server/services/gen/insert.ts: pickInsertSourceFrame (face area × Laplacian variance on 480-wide gray decode), buildEyeInsert (select-frame PNG → eye_macro/face_macro ShotSpec 2 s 9:16 refImage → provider → ingest → mid-frame → checkContinuity → split target clip, insert with flash_black, length kept). CameraPreset += eye_macro, face_macro (+ CAMERA_PROMPTS).
+- `npx vitest run tests/gates/r13.test.ts` GREEN 5/5 · tsc 0 · suite 25 files / 113 tests · gate-guard clean · roadmap-check 0.
+- Next: D1.

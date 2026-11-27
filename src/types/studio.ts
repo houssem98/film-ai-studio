@@ -263,7 +263,16 @@ export type CameraMove =
   | 'punch_in_face';
 
 // Camera language for generated shots (prompt-level), distinct from render-time CameraMove.
-export type CameraPreset = 'crash_zoom' | 'dolly_in' | 'orbit' | 'fpv' | 'bullet_time' | 'low_angle_push' | 'handheld';
+export type CameraPreset =
+  | 'crash_zoom'
+  | 'dolly_in'
+  | 'orbit'
+  | 'fpv'
+  | 'bullet_time'
+  | 'low_angle_push'
+  | 'handheld'
+  | 'eye_macro'
+  | 'face_macro';
 
 export interface ShotSpec {
   subject: string;
