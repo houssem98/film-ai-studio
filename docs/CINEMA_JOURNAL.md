@@ -257,3 +257,8 @@
 - Test-first: tests/gates/r12.test.ts from 4 asserts (stub CLI via process.execPath, child_process recorder for job order, fetch trap). RED 3/4 (upscale.ts missing, config.upscaleProvider undefined).
 - ESCALATE R12: downloading the Real-ESRGAN binary + weights and any GPU run (L1 defers the weights). state: escalated. Building the stub-gated adapter as $0 prep so the gate is green when a human approves.
 - Next: R12 adapter (same tick), then R13.
+
+## 2026-11-27T21:44Z · tick 46b · R12
+- server/services/upscale.ts: UpscaleProvider, createRealEsrganNcnn (args -i -o -s -n -t -f png), activeUpscaler (config.upscaleProvider default none), needsUpscale (>2x), prepareDeepZoomClip (crop→frames → upscaler → scale; failed+reason). Gate setup fix: recorder kept execFile's promisify.custom.
+- `npx vitest run tests/gates/r12.test.ts` GREEN 4/4 · tsc 0 · suite 24 files / 108 tests · gate-guard clean · roadmap-check 0. Stays open: escalated (binary + weights + GPU). Gap noted: renderWorker not yet routing static deep crops through prepareDeepZoomClip (no installable upscaler until approval).
+- Next: R13.

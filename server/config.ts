@@ -19,6 +19,8 @@ export interface AppConfig {
   geminiApiKey: string;
   generationProvider: string;
   generationSpendCapUsd: number;
+  upscaleProvider: 'none' | 'realesrgan';
+  realEsrganBin: string;
 }
 
 const spendCap = Number(process.env.GENERATION_SPEND_CAP_USD || 0);
@@ -53,6 +55,8 @@ export const config: AppConfig = {
   generationProvider: process.env.GENERATION_PROVIDER?.trim() || 'mock',
   // Per-owner lifetime generation spend; invalid or unset → $0 (only free providers run).
   generationSpendCapUsd: Number.isFinite(spendCap) && spendCap > 0 ? spendCap : 0,
+  upscaleProvider: process.env.UPSCALE_PROVIDER?.trim() === 'realesrgan' ? 'realesrgan' : 'none',
+  realEsrganBin: process.env.REALESRGAN_BIN?.trim() || 'realesrgan-ncnn-vulkan',
 };
 
 export function ensureStorageDirectories(): void {

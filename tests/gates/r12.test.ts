@@ -13,10 +13,18 @@ vi.mock('node:child_process', async (importOriginal) => {
     calls.push({ cmd, args: [...args] });
     return mod.spawn(cmd, args, opts as never);
   }) as typeof mod.spawn;
+  const { promisify } = await import('node:util');
   const execFile = ((cmd: string, args: readonly string[], ...rest: unknown[]) => {
     calls.push({ cmd, args: [...args] });
     return (mod.execFile as (...a: unknown[]) => unknown)(cmd, args, ...rest);
   }) as typeof mod.execFile;
+  // keep execFile's {stdout, stderr} promise form
+  Object.assign(execFile, {
+    [promisify.custom]: (cmd: string, args: readonly string[], opts?: object) => {
+      calls.push({ cmd, args: [...args] });
+      return promisify(mod.execFile)(cmd, args, opts ?? {});
+    },
+  });
   return { ...mod, spawn, execFile, default: { ...mod, spawn, execFile } };
 });
 
