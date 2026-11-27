@@ -52,8 +52,8 @@ flowchart TD
     R5["R5 · mma_cinematic grade + film grain"]:::done
     R6["R6 · Watermark template"]:::done
     R7["R7 · Beat detection"]:::done
-    R8["R8 · Fight Edit template + director mode (mocked Gemini)"]:::next
-    R9["R9 · E2E fight-edit render from fixtures"]:::todo
+    R8["R8 · Fight Edit template + director mode (mocked Gemini)"]:::done
+    R9["R9 · E2E fight-edit render from fixtures"]:::next
     R10["R10 · Human ref-parity review ⚑"]:::todo
     R11["R11 · Face tracking + face camera moves (MediaPipe sidecar) ⚑"]:::next
     R12["R12 · Upscale stage for deep zooms (Real-ESRGAN) ⚑"]:::todo
@@ -177,7 +177,7 @@ flowchart TD
 - [x] R7 · Beat detection · deps: T00 · gate: `npx vitest run tests/gates/r7.test.ts tests/holdout/r7.holdout.test.ts`
   - files: server/services/beats.ts#detectBeats, tests/gates/r7.test.ts, tests/holdout/r7.holdout.test.ts
   - assert: improvement set — ffmpeg click track 120 BPM 20s → ≥95% true beats matched ±30 ms, ≤5% extra detections; holdout — 97 and 143 BPM with pink-noise bed at −20 dB, same thresholds; holdout file written before beats.ts exists, never edited after
-- [ ] R8 · Fight Edit template + director mode (mocked Gemini) · deps: R1, R5, R6 · gate: `npx vitest run tests/gates/r8.test.ts`
+- [x] R8 · Fight Edit template + director mode (mocked Gemini) · deps: R1, R5, R6 · gate: `npx vitest run tests/gates/r8.test.ts`
   - files: src/constants/templates.ts#fight_edit, server/services/gemini.ts#athlete_edit, tests/gates/r8.test.ts
   - assert: mocked Gemini JSON → 8–10 shots; every captionLine ≤ 7 words; hookText non-empty; out-of-enum cameraMove/transition coerced to defaults; total 37s ±0.5; no network call made
 - [ ] R9 · E2E fight-edit render from fixtures · deps: R2, R3, R4, R7, R8 · gate: `npx vitest run tests/gates/r9.test.ts`

@@ -222,3 +222,8 @@
 - Test-first: wrote tests/gates/r8.test.ts from 6 asserts (mock client injected, fetch trapped). `npx vitest run tests/gates/r8.test.ts` → RED as required (planAthleteEdit is not a function).
 - Committed `cinema(R8): gate`. No new failure mode.
 - Next: R8 implementation (FIGHT_EDIT_TEMPLATE + planAthleteEdit).
+
+## 2026-11-27T20:55Z · tick 40 · R8
+- FIGHT_EDIT_TEMPLATE (templates.ts) + planAthleteEdit (gemini.ts, label athlete_edit, injectable client; shots capped 10, <8 throws, captions cut to 7 words, blank hook → fighter name, enums coerced, durations weighted to fill 34s after 3s hook). `npx vitest run tests/gates/r8.test.ts` GREEN 6/6 · tsc 0 · suite 21 files / 91 tests · gate-guard clean · roadmap-check 0.
+- New failure mode: PS 5.1 `Set-Content -Encoding utf8` writes a BOM → roadmap-check parsed 0 tasks, said "ledger closed", and --write-graph deleted 181 ledger lines. Restored from HEAD; ledger edits via sed/Edit only. Checker should reject 0 tasks / strip BOM (drift candidate).
+- Next: R9.

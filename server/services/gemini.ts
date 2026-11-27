@@ -2,8 +2,10 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import fs from 'node:fs';
 import { config } from '../config.ts';
 import { logEvent } from '../logger.ts';
+import { FIGHT_EDIT_TEMPLATE } from '../../src/constants/templates.ts';
 import type {
   AspectRatio,
+  CameraMove,
   ColorGradePreset,
   FitMode,
   MotionTemplateId,
@@ -619,4 +621,85 @@ export async function synthesizeTtsWav(params: {
     }
     return Buffer.from(base64Audio, 'base64');
   });
+}
+
+export interface AthleteEditShot {
+  description: string;
+  captionLine: string;
+  duration: number;
+  cameraMove: CameraMove;
+  transition: TransitionType;
+}
+
+export interface AthleteEditPlan {
+  hookText: string;
+  hookSeconds: number;
+  shots: AthleteEditShot[];
+}
+
+// Director mode for the fight_edit template. The model only proposes; everything is clamped to the template.
+export async function planAthleteEdit(
+  params: { fighterName: string; brief: string; language: string },
+  ai: Pick<GoogleGenAI, 'models'> = getClient(),
+): Promise<AthleteEditPlan> {
+  const t = FIGHT_EDIT_TEMPLATE;
+  const prompt = `You direct a ${t.totalSeconds}s vertical MMA cinematic athlete edit for ${params.fighterName}.
+Brief: ${params.brief}
+Language for hookText and captionLine: ${params.language}
+Return hookText (opening line over the ${t.hookSeconds}s hook clip) and ${t.minShots}-${t.maxShots} hero shots, 2-4s each, following roughly: ${t.shotList.join(' → ')}.
+Each shot: description, captionLine (max ${t.maxCaptionWords} words), duration (seconds), cameraMove (${t.cameraMoves.join(', ')}), transition into the next shot (${t.transitions.join(', ')}).`;
+
+  const raw = await withRetry('athlete_edit', async () => {
+    const response = await ai.models.generateContent({
+      model: GEMINI_MODELS.analysis,
+      contents: prompt,
+      config: {
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            hookText: { type: Type.STRING },
+            shots: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  description: { type: Type.STRING },
+                  captionLine: { type: Type.STRING },
+                  duration: { type: Type.NUMBER },
+                  cameraMove: { type: Type.STRING },
+                  transition: { type: Type.STRING },
+                },
+                required: ['description', 'captionLine', 'duration', 'cameraMove', 'transition'],
+              },
+            },
+          },
+          required: ['hookText', 'shots'],
+        },
+      },
+    });
+    return JSON.parse((response.text ?? '{}').trim()) as { hookText?: unknown; shots?: Array<Record<string, unknown>> };
+  });
+
+  const shots = (raw.shots ?? []).slice(0, t.maxShots);
+  if (shots.length < t.minShots) {
+    throw new Error(`Director returned ${shots.length} shots; the fight edit needs ${t.minShots}-${t.maxShots}.`);
+  }
+  // Model durations are relative weights (clamped to 2-4s), scaled to fill the edit after the hook.
+  const weights = shots.map((s) => Math.min(4, Math.max(2, Number(s.duration) || 3)));
+  const scale = (t.totalSeconds - t.hookSeconds) / weights.reduce((a, b) => a + b, 0);
+  const pick = <T,>(value: unknown, allowed: T[], fallback: T) => (allowed.includes(value as T) ? (value as T) : fallback);
+
+  return {
+    hookText: String(raw.hookText ?? '').trim() || params.fighterName,
+    hookSeconds: t.hookSeconds,
+    shots: shots.map((s, i) => ({
+      description: String(s.description ?? ''),
+      captionLine: String(s.captionLine ?? '').split(/\s+/).filter(Boolean).slice(0, t.maxCaptionWords).join(' '),
+      duration: weights[i] * scale,
+      cameraMove: pick(s.cameraMove, t.cameraMoves, t.defaultCameraMove),
+      transition: pick(s.transition, t.transitions, t.defaultTransition),
+    })),
+  };
 }

@@ -1,6 +1,8 @@
 import type {
   AspectRatio,
+  CameraMove,
   ColorGradePreset,
+  TransitionType,
   ExportPresetId,
   ExportSettings,
   MotionTemplateDefinition,
@@ -376,3 +378,31 @@ export const SPEED_PRESETS: Array<{ value: number; label: string }> = [
   { value: 1.5, label: '1.5x Fast' },
   { value: 2, label: '2.0x Speed Ramp' },
 ];
+
+// MMA "cinematic athlete edit" format (docs/CINEMA_ROADMAP.md · Ref format spec).
+export const FIGHT_EDIT_TEMPLATE = {
+  id: 'fight_edit',
+  totalSeconds: 37,
+  hookSeconds: 3,
+  minShots: 8,
+  maxShots: 10,
+  maxCaptionWords: 7,
+  captionTemplate: 'cinematic_caption' as MotionTemplateId,
+  colorGrade: 'mma_cinematic' as ColorGradePreset,
+  filmGrain: true,
+  watermark: true,
+  transitions: ['cut', 'zoom_blur', 'flash_black', 'whip'] as TransitionType[],
+  cameraMoves: ['none', 'push_in', 'pull_out', 'crash_zoom', 'shake', 'whip_pan', 'dutch', 'punch_in'] as CameraMove[],
+  defaultTransition: 'cut' as TransitionType,
+  defaultCameraMove: 'push_in' as CameraMove,
+  shotList: [
+    'hand-wrap macro',
+    'hooded walkout',
+    'feet on canvas, low angle',
+    'sweat stare-down',
+    'slow-mo glove through light',
+    'black flash',
+    'corner / crowd',
+    'belt raise',
+  ],
+};
