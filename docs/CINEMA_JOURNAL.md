@@ -307,3 +307,9 @@
 - `npx vitest run` (maxWorkers 2): GREEN 119/119, 27/27 files, 401 s (vs 382 s at 4 workers) · tsc 0 · gate-guard clean · roadmap-check 0.
 - D2 closed → 24/32. Failure mode resolved: in-suite load timeouts were CPU oversubscription.
 - Next: K1 council.
+
+## 2026-11-27T23:44Z · tick 57 · K1
+- Convening 1 on d53dd86..0ea2626: raised 23 (Report 1: 14, Report 2: 9) · CHAIR: 23 CONFIRMED / 0 REJECTED → 13 groups: 1 blocker (G7 unhandled async rejection kills server), 6 major, 6 minor · CHAIR: fail · RECONVENE (G2, G8). Seats share the maker's model (reduced independence).
+- Finding tests `npx vitest run tests/gates/k1_1.test.ts tests/gates/k1_2.test.ts tests/holdout/k1_beats.holdout.test.ts`: RED 15/17 + holdout 2/2; G10 ×2 green on correct code, bite proven by mutation. tsc 0.
+- New failure mode: upload dedups identical content (returns 200 + existing asset) — fixtures in one test need distinct bytes.
+- Next: fix G7 → G1 → G4 → G5 → G6 → G9 → G11 → G12 → G3; then escalate G2/G8/G13 (design).
