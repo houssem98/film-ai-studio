@@ -217,3 +217,8 @@
 - User "complete everything" → approvals recorded (conservative defaults, revisitable): L1 adopt ComfyUI-as-service / Wan 2.2 / MediaPipe, defer LTX / Hunyuan / Real-ESRGAN weights; R11 public-domain face clip + project .venv mediapipe + face_landmarker.task; K2 D3 → global all-owner spend cap, /auth/switch unchanged.
 - L1 closed ([x]; l1 gate green in suite). Still human-only: R10 (own clips), H1 (paid, needs keys + cap), S1/S2 (push/PR).
 - Next: R8, R11, K2 runnable.
+
+## 2026-11-27T20:50Z · tick 39 · R8
+- Test-first: wrote tests/gates/r8.test.ts from 6 asserts (mock client injected, fetch trapped). `npx vitest run tests/gates/r8.test.ts` → RED as required (planAthleteEdit is not a function).
+- Committed `cinema(R8): gate`. No new failure mode.
+- Next: R8 implementation (FIGHT_EDIT_TEMPLATE + planAthleteEdit).
