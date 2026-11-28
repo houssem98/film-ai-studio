@@ -210,7 +210,12 @@ async function runJob(row: GenerationJobRow): Promise<void> {
     fail(row.id, err instanceof Error ? err.message : String(err));
   } finally {
     active.delete(row.id);
-    fs.rmSync(outDir, { recursive: true, force: true });
+    try {
+      // Windows: a just-killed provider child can still hold a handle for a moment.
+      fs.rmSync(outDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    } catch {
+      // Best-effort temp cleanup; never fail the queue over it.
+    }
   }
 }
 

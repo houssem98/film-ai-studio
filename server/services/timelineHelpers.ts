@@ -199,10 +199,22 @@ export function buildTimelineFromStoryboard(params: {
   return { tracks, clips };
 }
 
-const HANDLE_SECONDS = 0.25; // source kept before each shot so xfade transitions have room
+export const HANDLE_SECONDS = 0.25; // source kept before each shot so xfade transitions have room
+const MIN_SLOT = 1;
+
+// Longest timeline slot a source of `seconds` can fill: a handle before and after for transitions.
+export const maxShotSlot = (seconds: number) => seconds - 2 * HANDLE_SECONDS;
+
+// Can these sources fill a fight edit with every slot ≥ MIN_SLOT?
+export const fightEditFits = (hookSourceSeconds: number, shotSeconds: number[]) =>
+  hookSourceSeconds >= MIN_SLOT &&
+  shotSeconds.every((s) => maxShotSlot(s) >= MIN_SLOT) &&
+  hookSourceSeconds + shotSeconds.reduce((a, s) => a + maxShotSlot(s), 0) >= FIGHT_EDIT_TEMPLATE.totalSeconds;
 
 // Director plan + generated shots → fight-edit timeline: hook at 0, every cut on a detected beat,
 // one cinematic caption per shot starting on its (beat-snapped) cut, music under the whole edit.
+// Slots never outrun their source (`hookSourceSeconds`, `shotSeconds`) and the edit ends at totalSeconds;
+// the caller guarantees the sources can fill it (fightEditFits).
 export function buildFightEditTimeline(p: {
   projectId: string;
   tracks: TimelineTrack[];
@@ -211,25 +223,32 @@ export function buildFightEditTimeline(p: {
   shotAssetIds: string[];
   musicAssetId: string;
   beats: number[];
+  hookSourceSeconds?: number;
+  shotSeconds?: number[];
   fps?: number;
 }): TimelineClip[] {
   const t = FIGHT_EDIT_TEMPLATE;
   const fps = p.fps ?? 30;
   const trackId = (type: TimelineTrack['type']) => p.tracks.find((x) => x.type === type)!.id;
-  const snap = (s: number) => Math.round(s * fps) / fps;
-  // Nearest beat to `target` that leaves at least 1 s after `min`; no beats → frame grid.
-  const onBeat = (target: number, min: number) => {
-    const ok = p.beats.filter((b) => b >= min + 1 && b < t.totalSeconds - 1);
-    return snap(ok.length ? ok.reduce((a, b) => (Math.abs(b - target) < Math.abs(a - target) ? b : a)) : Math.max(target, min + 1));
-  };
+  const n = p.plan.shots.length;
+  const E = t.totalSeconds;
+  const maxSlot = [p.hookSourceSeconds ?? Infinity, ...p.plan.shots.map((_, k) => (p.shotSeconds ? maxShotSlot(p.shotSeconds[k]) : Infinity))];
+  const tail = (j: number) => maxSlot.slice(j).reduce((a, b) => a + b, 0);
 
+  // Cut k (start of shot k): nearest beat to the planned time inside the window that keeps every
+  // slot in [MIN_SLOT, its max] and lets the remaining shots still reach E; no beat there → planned time.
   const starts: number[] = [];
   let planned = p.plan.hookSeconds;
-  for (const shot of p.plan.shots) {
-    starts.push(onBeat(planned, starts.at(-1) ?? 0));
-    planned += shot.duration;
+  for (let k = 0; k < n; k += 1) {
+    const prev = starts.at(-1) ?? 0;
+    const lo = Math.ceil(Math.max(prev + MIN_SLOT, E - tail(k + 1)) * fps - 1e-6) / fps;
+    const hi = Math.floor(Math.min(prev + maxSlot[k], E - (n - k) * MIN_SLOT) * fps + 1e-6) / fps;
+    const ok = p.beats.filter((b) => b >= lo && b <= hi);
+    const pick = ok.length ? ok.reduce((a, b) => (Math.abs(b - planned) < Math.abs(a - planned) ? b : a)) : planned;
+    starts.push(Math.min(hi, Math.max(lo, Math.round(pick * fps) / fps)));
+    planned += p.plan.shots[k].duration;
   }
-  const end = (k: number) => starts[k + 1] ?? t.totalSeconds;
+  const end = (k: number) => starts[k + 1] ?? E;
 
   const base = (id: string, type: TimelineTrack['type'], start: number, dur: number, extra: Partial<TimelineClip>): TimelineClip => ({
     id,
@@ -270,7 +289,8 @@ export function buildFightEditTimeline(p: {
         sourceOutSeconds: HANDLE_SECONDS + dur,
         properties: {
           volume: 0, fadeInSeconds: 0, fadeOutSeconds: 0, opacity: 1, ...look,
-          transition: shot.transition,
+          // The director's transition is "into the next shot"; the renderer plays a clip's at its incoming cut.
+          transition: k > 0 ? p.plan.shots[k - 1].transition : t.defaultTransition,
           cameraMove: shot.cameraMove,
         },
       }),

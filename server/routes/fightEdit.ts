@@ -6,7 +6,7 @@ import { type AuthenticatedRequest, getOwnedProject, requireAuth } from '../midd
 import { detectBeats } from '../services/beats.ts';
 import { planAthleteEdit } from '../services/gemini.ts';
 import { resolveSafeStoragePath } from '../services/storage.ts';
-import { buildFightEditTimeline } from '../services/timelineHelpers.ts';
+import { buildFightEditTimeline, fightEditFits } from '../services/timelineHelpers.ts';
 
 export const fightEditRouter = Router();
 
@@ -26,6 +26,8 @@ function parsePlan(raw: unknown): AthleteEditPlan | null {
     transition: t.transitions.includes(s?.transition as TransitionType) ? (s.transition as TransitionType) : t.defaultTransition,
   }));
   if (shots.some((s) => !(s.duration >= 1 && s.duration <= 10))) return null;
+  const total = t.hookSeconds + shots.reduce((a, s) => a + s.duration, 0);
+  if (Math.abs(total - t.totalSeconds) > 0.5) return null;
   return { hookText: p.hookText, hookSeconds: t.hookSeconds, shots };
 }
 
@@ -57,7 +59,7 @@ fightEditRouter.post('/projects/:projectId/fight-edit/assemble', requireAuth, as
   const plan = parsePlan(body.plan);
   const shotAssetIds = Array.isArray(body.shotAssetIds) ? body.shotAssetIds : [];
   if (!plan || !str(body.hookAssetId, 64) || !str(body.musicAssetId, 64) || shotAssetIds.length !== plan.shots.length) {
-    res.status(400).json({ error: 'Need a plan of 8–10 shots, hookAssetId, musicAssetId and one shotAssetId per shot.' });
+    res.status(400).json({ error: 'Need a plan of 8–10 shots totalling 37 s, hookAssetId, musicAssetId and one shotAssetId per shot.' });
     return;
   }
 
@@ -65,12 +67,20 @@ fightEditRouter.post('/projects/:projectId/fight-edit/assemble', requireAuth, as
   const asset = (id: unknown, type: 'video' | 'audio') =>
     typeof id === 'string'
       ? (db
-          .prepare(`SELECT storage_object_path FROM media_assets WHERE id = ? AND project_id = ? AND owner_id = ? AND type = ?`)
-          .get(id, project.id, req.user!.id, type) as { storage_object_path: string } | undefined)
+          .prepare(`SELECT storage_object_path, duration_seconds FROM media_assets WHERE id = ? AND project_id = ? AND owner_id = ? AND type = ?`)
+          .get(id, project.id, req.user!.id, type) as { storage_object_path: string; duration_seconds: number } | undefined)
       : undefined;
   const music = asset(body.musicAssetId, 'audio');
-  if (!asset(body.hookAssetId, 'video') || !music || shotAssetIds.some((id) => !asset(id, 'video'))) {
+  const hook = asset(body.hookAssetId, 'video');
+  const shotAssets = shotAssetIds.map((id) => asset(id, 'video'));
+  if (!hook || !music || shotAssets.some((a) => !a)) {
     res.status(400).json({ error: 'Hook, music and shot assets must be your video/audio media in this project.' });
+    return;
+  }
+  const shotSeconds = shotAssets.map((a) => Number(a!.duration_seconds) || 0);
+  const hookSourceSeconds = Number(hook.duration_seconds) || 0;
+  if (!fightEditFits(hookSourceSeconds, shotSeconds)) {
+    res.status(400).json({ error: 'Hook and shot footage is too short to fill the 37 s edit.' });
     return;
   }
 
@@ -82,7 +92,17 @@ fightEditRouter.post('/projects/:projectId/fight-edit/assemble', requireAuth, as
     return;
   }
   const tracks = JSON.parse(tl.tracks_json) as TimelineTrack[];
-  const beats = await detectBeats(resolveSafeStoragePath(music.storage_object_path));
+  if (!(['video', 'graphics', 'music'] as const).every((type) => tracks.some((x) => x.type === type))) {
+    res.status(400).json({ error: 'Timeline needs a video, a graphics and a music track.' });
+    return;
+  }
+  let beats: number[];
+  try {
+    beats = await detectBeats(resolveSafeStoragePath(music.storage_object_path));
+  } catch (err) {
+    res.status(500).json({ error: `Beat detection failed: ${err instanceof Error ? err.message : String(err)}`.slice(0, 500) });
+    return;
+  }
   const clips = buildFightEditTimeline({
     projectId: project.id,
     tracks,
@@ -91,6 +111,8 @@ fightEditRouter.post('/projects/:projectId/fight-edit/assemble', requireAuth, as
     shotAssetIds: shotAssetIds as string[],
     musicAssetId: body.musicAssetId as string,
     beats,
+    hookSourceSeconds,
+    shotSeconds,
   });
 
   const now = new Date().toISOString();

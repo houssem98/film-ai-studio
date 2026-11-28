@@ -76,7 +76,7 @@ flowchart TD
     D2["D2 · Fight Edit wizard UI"]:::done
   end
   subgraph K["Councils — independent review before every human gate (protocol: docs/CINEMA_COUNCIL.md)"]
-    K1["K1 · Council: render engine before ref-parity review"]:::next
+    K1["K1 · Council: render engine before ref-parity review ⚑"]:::human
     K2["K2 · Council: generation gateway before real spend ⚑"]:::next
     K3["K3 · Council: full product before ship"]:::todo
   end
@@ -251,6 +251,8 @@ flowchart TD
 - [ ] K1 · Council: render engine before ref-parity review · deps: R9 · gate: `npx tsc --noEmit && npx vitest run`
   - files: docs/councils/K1.md#VERDICT: pass
   - assert: diff base d53dd86..HEAD; every confirmed finding has a test that was red and is now green; ≤ 2 convenings
+  - esc: K1 findings G2, G8, G13 (docs/councils/K1.md) need human rulings before convening 2 — G2: 8 shots cannot meet 2–4 s/shot and 37 s (minShots 9, longer hook, or shots > 4 s?) and 1 caption per shot gives 9–11 vs "8 caption lines"; G8: watermark text source, which shots are "strikes" for the speed ramp, whether the director picks face moves and eye/face inserts; G13: on a failed continuity verdict regenerate, drop, or flag the insert
+  - state: escalated
 - [ ] K2 · Council: generation gateway before real spend · deps: G4, G5, G6 · gate: `npx tsc --noEmit && npx vitest run`
   - files: docs/councils/K2.md#VERDICT: pass
   - assert: diff base = K1 head..HEAD; spend paths and the mock default attacked first; every confirmed finding has a test that was red and is now green; ≤ 2 convenings

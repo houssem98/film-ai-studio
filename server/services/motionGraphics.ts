@@ -11,7 +11,7 @@ function escapeXml(str: string): string {
     .replace(/'/g, '&apos;');
 }
 
-function wrapLines(text: string, maxChars: number): string[] {
+function wrapLines(text: string, maxChars: number, maxLines = 4): string[] {
   const words = (text || '').trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
   const lines: string[] = [];
@@ -25,7 +25,7 @@ function wrapLines(text: string, maxChars: number): string[] {
     }
   }
   if (current) lines.push(current);
-  return lines.slice(0, 4);
+  return lines.slice(0, maxLines);
 }
 
 export function buildMotionTemplateSvg(
@@ -79,19 +79,27 @@ export function buildMotionTemplateSvg(
   }
 
   if (templateId === 'cinematic_caption') {
-    const rtl = /[֐-ࣿ]/.test(params.title);
+    // Arabic/Hebrew in any block, incl. presentation forms pasted from PDF/Word.
+    const rtl = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(params.title);
     const family = rtl
       ? 'Noto Naskh Arabic, Amiri, Times New Roman, serif'
       : 'Cinzel, Cormorant SC, Georgia, Times New Roman, serif';
-    const lines = wrapLines(params.title, Math.floor((width * 0.84) / (fontBase * 0.62)));
-    const lineH = Math.round(fontBase * 1.3);
-    const firstBaseline = Math.round(height * 0.68 - (lines.length * lineH) / 2 + fontBase * 0.8);
+    // Long text shrinks to fit 4 lines (min 18 px); past that every line is still drawn, never dropped.
+    let size = fontBase;
+    const wrap = () => wrapLines(params.title, Math.floor((width * 0.84) / (size * 0.62)), Infinity);
+    let lines = wrap();
+    while (lines.length > 4 && size > 18) {
+      size = Math.max(18, Math.round(size * 0.85));
+      lines = wrap();
+    }
+    const lineH = Math.round(size * 1.3);
+    const firstBaseline = Math.round(height * 0.68 - (lines.length * lineH) / 2 + size * 0.8);
     // Arabic must keep letter-spacing 0 or the glyphs stop joining.
     const style = rtl ? 'direction="rtl"' : 'font-variant="small-caps" letter-spacing="1.5"';
     const textSvg = lines
       .map(
         (line, i) =>
-          `<text x="${width / 2}" y="${firstBaseline + i * lineH}" text-anchor="middle" ${style} fill="${fg}" font-family="${family}" font-size="${fontBase}" font-weight="500" filter="url(#capShadow)">${escapeXml(line)}</text>`,
+          `<text x="${width / 2}" y="${firstBaseline + i * lineH}" text-anchor="middle" ${style} fill="${fg}" font-family="${family}" font-size="${size}" font-weight="500" filter="url(#capShadow)">${escapeXml(line)}</text>`,
       )
       .join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">

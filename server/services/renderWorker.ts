@@ -51,7 +51,8 @@ interface RenderJobRow {
 // Transitions rendered with FFmpeg xfade; the window is centred on the cut and eats source handles.
 const XFADE: Partial<Record<TransitionType, { name: string; duration: number }>> = {
   zoom_blur: { name: 'fade', duration: 0.4 },
-  flash_black: { name: 'fadeblack', duration: 0.4 },
+  // xfade's fadeblack never gets below ~30% luma; both sides fade to black at the cut instead (see flashIn/flashOut).
+  flash_black: { name: 'fade', duration: 0.4 },
   whip: { name: 'slideleft', duration: 0.3 },
 };
 
@@ -59,6 +60,7 @@ const clipSpeed = (clip: TimelineClip) => Math.min(2.0, Math.max(0.25, clip.prop
 
 const execFileAsync = promisify(execFile);
 const activeProcesses = new Map<string, ChildProcess>();
+const jobAborts = new Map<string, AbortController>(); // kills execFile children (loudness passes, face sidecar)
 const cancelledJobs = new Set<string>();
 let activeCount = 0;
 let workerTimer: NodeJS.Timeout | null = null;
@@ -105,6 +107,7 @@ function updateJobStatus(
     completedAt?: string | null;
   } = {},
 ): void {
+  if (cancelledJobs.has(jobId) && status !== 'cancelled') return; // a cancel is final
   const db = getDb();
   const now = new Date().toISOString();
   db.prepare(
@@ -140,6 +143,7 @@ export function cancelRenderJob(jobId: string): boolean {
   }
 
   cancelledJobs.add(jobId);
+  jobAborts.get(jobId)?.abort();
   const proc = activeProcesses.get(jobId);
   if (proc && !proc.killed) {
     proc.kill('SIGTERM');
@@ -267,26 +271,30 @@ function buildAtempoFilters(speed: number): string[] {
 const even = (v: number) => Math.ceil(v / 2) * 2;
 
 // Input is a W×H frame; zoompan re-timestamps at fps, so frames are normalised to fps first.
-function cameraMoveFilters(move: CameraMove | undefined, W: number, H: number, fps: number, dur: number): string[] {
+// The stream starts `head` s before the cut (xfade overlap); moves are timed from the cut.
+function cameraMoveFilters(move: CameraMove | undefined, W: number, H: number, fps: number, dur: number, head = 0): string[] {
+  const it = head > 0 ? `max(0,it-${head.toFixed(3)})` : 'it';
+  const t = head > 0 ? `max(0,t-${head.toFixed(3)})` : 't';
   const zoom = (z: string) => [
     `fps=${fps}`,
     `zoompan=z='${z}':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=${W}x${H}:fps=${fps}`,
   ];
   const overscan = (s: number) => `scale=${even(W * s)}:${even(H * s)}`;
-  const tail = Math.max(0, dur - 0.3).toFixed(3);
+  const tail = Math.max(0, head + dur - 0.3).toFixed(3);
   const tilt = (6 * Math.PI) / 180;
-  const pushIn = zoom(`1+0.15*min(1,it/${dur.toFixed(3)})`);
+  const pushIn = zoom(`1+0.15*min(1,${it}/${dur.toFixed(3)})`);
+  const punch = zoom(`if(lt(${it},0.067),1+0.15*${it}/0.067,1.15)`);
   const moves: Record<Exclude<CameraMove, 'none'>, string[]> = {
     push_in: pushIn,
     // Face moves on footage go through faceMoveFilters; stills fall back to the centred move.
     track_face: pushIn,
-    punch_in_face: zoom(`if(lt(it,0.067),1+0.15*it/0.067,1.15)`),
-    pull_out: zoom(`1.15-0.15*min(1,it/${dur.toFixed(3)})`),
-    crash_zoom: zoom(`1+0.4*(1-pow(1-min(1,it/0.25),3))`),
-    punch_in: zoom(`if(lt(it,0.067),1+0.15*it/0.067,1.15)`),
+    punch_in_face: punch,
+    pull_out: zoom(`1.15-0.15*min(1,${it}/${dur.toFixed(3)})`),
+    crash_zoom: zoom(`1+0.4*(1-pow(1-min(1,${it}/0.25),3))`),
+    punch_in: punch,
     shake: [
       overscan(1.08),
-      `crop=${W}:${H}:x='(iw-ow)/2*(1+sin(t*53)*exp(-2.5*t))':y='(ih-oh)/2*(1+cos(t*41)*exp(-2.5*t))'`,
+      `crop=${W}:${H}:x='(iw-ow)/2*(1+sin(${t}*53)*exp(-2.5*${t}))':y='(ih-oh)/2*(1+cos(${t}*41)*exp(-2.5*${t}))'`,
     ],
     whip_pan: [
       overscan(1.2),
@@ -309,6 +317,7 @@ export function buildVisualColorAndFramingFilters(
   dur: number,
   isImage: boolean,
   framing?: string[],
+  head = 0,
 ): string[] {
   // `framing` (face moves) replaces crop insets, fit and camera move.
   const filters: string[] = [...(framing ?? [])];
@@ -355,7 +364,7 @@ export function buildVisualColorAndFramingFilters(
       'setsar=1',
     );
   }
-  if (!framing) filters.push(...cameraMoveFilters(props?.cameraMove, W, H, fps, dur));
+  if (!framing) filters.push(...cameraMoveFilters(props?.cameraMove, W, H, fps, dur, head));
 
   const preset = COLOR_GRADE_PRESETS[props?.colorGrade || 'natural'] ?? COLOR_GRADE_PRESETS.natural;
   const contrast = Math.min(2, Math.max(0.4, props?.contrast ?? preset.contrast));
@@ -392,7 +401,7 @@ export function buildVisualColorAndFramingFilters(
 
 // loudnorm alone limits only a few dB, so quiet, peaky mixes land well under -14 LUFS. Measure the
 // audio-only mix through the final chain and raise a pre-gain into a -2 dBFS limiter until it lands.
-async function loudnessChain(inputArgs: string[], audioGraph: string): Promise<string> {
+async function loudnessChain(inputArgs: string[], audioGraph: string, signal: AbortSignal): Promise<string> {
   const loudnorm = 'loudnorm=I=-14:TP=-1.5:LRA=11';
   let pre = '';
   let gain = 0;
@@ -400,7 +409,7 @@ async function loudnessChain(inputArgs: string[], audioGraph: string): Promise<s
     const { stderr } = await execFileAsync(
       'ffmpeg',
       ['-hide_banner', '-nostats', ...inputArgs, '-filter_complex', `${audioGraph};[mixm]${pre}${loudnorm}:print_format=json[m]`, '-map', '[m]', '-f', 'null', '-'],
-      { maxBuffer: 1 << 26 },
+      { maxBuffer: 1 << 26, signal },
     );
     const outputI = Number(JSON.parse(stderr.slice(stderr.lastIndexOf('{'), stderr.lastIndexOf('}') + 1)).output_i);
     if (!Number.isFinite(outputI) || outputI >= -14.5) break;
@@ -475,6 +484,9 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
   const startedMs = Date.now();
   const workDir = path.join(config.tempDir, jobId);
   fs.mkdirSync(workDir, { recursive: true });
+  const abort = new AbortController();
+  jobAborts.set(jobId, abort);
+  const { signal } = abort;
 
   const checkCancelled = () => {
     if (cancelledJobs.has(jobId)) {
@@ -617,7 +629,7 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
           sourceDuration: Number(asset.duration_seconds) || 0,
           faceTrack:
             asset.type === 'video' && (move === 'track_face' || move === 'punch_in_face')
-              ? await trackFaces(absPath, `${absPath}.faces.json`)
+              ? await trackFaces(absPath, `${absPath}.faces.json`, signal)
               : undefined,
         });
 
@@ -734,10 +746,10 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
       const spec = XFADE[b.clip.properties?.transition || 'cut'];
       if (!spec || !isFootage(a) || !isFootage(b) || a.clip.trackId !== b.clip.trackId) continue;
       if (Math.abs(a.clip.startOnTimelineSeconds + a.clip.durationSeconds - b.clip.startOnTimelineSeconds) > 1 / fps) continue;
-      const headRoom = b.assetType === 'video' ? Math.max(0, b.clip.sourceInSeconds) / clipSpeed(b.clip) : Infinity;
+      // B's missing head source (sourceIn < head) is padded with its first frame, so only A's tail bounds d.
       const aEnd = clipSegments(a.clip).at(-1)!;
       const tailRoom = a.assetType === 'video' ? ((a.sourceDuration ?? 0) - aEnd.sourceEnd) / aEnd.speed : Infinity;
-      const d = Math.min(spec.duration, 2 * headRoom, 2 * tailRoom, a.clip.durationSeconds, b.clip.durationSeconds);
+      const d = Math.min(spec.duration, 2 * tailRoom, a.clip.durationSeconds, b.clip.durationSeconds);
       if (d < 2 / fps) continue;
       tailExt[i] = d / 2;
       headExt[i + 1] = d / 2;
@@ -757,7 +769,7 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
       if (item.overlayPngPath) {
         const idx = inputIndex++;
         ffmpegArgs.push('-loop', '1', '-t', dur.toFixed(3), '-i', item.overlayPngPath);
-        const fadeDur = Math.min(0.35, dur / 3);
+        const fadeDur = Math.min(0.3, dur / 3);
         const outFadeStart = Math.max(0, dur - fadeDur);
         const prepLabel = `[ovp${idx}]`;
         const nextLabel = `[v${i}]`;
@@ -789,17 +801,18 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
         } else {
           const speed = clipSpeed(clip);
           const ramp = clip.properties?.speedRamp;
+          const pad = Math.max(0, head - Math.max(0, clip.sourceInSeconds) / speed);
           const segs = buildSpeedRampSegments(
-            Math.max(0, clip.sourceInSeconds - head * speed),
-            len,
+            Math.max(0, clip.sourceInSeconds - (head - pad) * speed),
+            len - pad,
             speed,
-            ramp && { atSeconds: head + ramp.atSeconds, speed: ramp.speed },
+            ramp && { atSeconds: head - pad + ramp.atSeconds, speed: ramp.speed },
           );
           const [s0, s1] = segs;
           const span = segs.at(-1)!.sourceEnd - s0.sourceStart;
           if (item.faceTrack) {
             const move = clip.properties!.cameraMove as FaceMove;
-            framing = faceMoveFilters(item.faceTrack, move, W, H, fps, len, s0.sourceStart, speed);
+            framing = faceMoveFilters(item.faceTrack, move, W, H, fps, len, s0.sourceStart - pad * speed, speed);
           }
           ffmpegArgs.push('-ss', s0.sourceStart.toFixed(3), '-t', Math.max(0.1, span).toFixed(3), '-i', item.assetPath!);
           if (s1) {
@@ -816,6 +829,7 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
           if (segs.some((s) => s.speed < 0.95) && clip.properties?.smoothSlowMo) {
             leadFilters.push(`minterpolate=fps=${fps}:mi_mode=blend`);
           }
+          if (pad > 1e-3) leadFilters.push(`tpad=start_duration=${pad.toFixed(3)}:start_mode=clone`);
         }
 
         // zoom_blur: punch in over the outgoing tail, settle from 1.3× over the incoming head.
@@ -828,11 +842,17 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
           zoomIn || zoomOut
             ? `,zoompan=z='1${zoomIn}${zoomOut}':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=${W}x${H}:fps=${fps}`
             : '';
+        // flash_black: outgoing tail reaches black at the cut, incoming head rises from black after it.
+        const flashIn = trans === 'flash_black' && head > 0 ? `,fade=t=in:st=${head.toFixed(3)}:d=${head.toFixed(3)}` : '';
+        const flashOut =
+          tail > 0 && visibleVisualClips[i + 1].clip.properties?.transition === 'flash_black'
+            ? `,fade=t=out:st=${(len - 2 * tail).toFixed(3)}:d=${tail.toFixed(3)}`
+            : '';
 
-        const visualChain = buildVisualColorAndFramingFilters(clip.properties, W, H, fps, dur, isImage, framing);
+        const visualChain = buildVisualColorAndFramingFilters(clip.properties, W, H, fps, dur, isImage, framing, head);
         const raw = `[raw${idx}]`;
         filterParts.push(
-          `[${idx}:v]${[...leadFilters, ...visualChain].join(',')},fps=${fps}${zoomFilter},format=yuva420p${fadeFilters},setpts=PTS-STARTPTS${raw}`,
+          `[${idx}:v]${[...leadFilters, ...visualChain].join(',')},fps=${fps}${zoomFilter},format=yuva420p${fadeFilters}${flashIn}${flashOut},setpts=PTS-STARTPTS${raw}`,
         );
 
         if (head > 0) {
@@ -963,7 +983,7 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
       const mix = `${finalMixLabels.join('')}amix=inputs=${finalMixLabels.length}:duration=first:dropout_transition=0:normalize=0`;
       const norm =
         totalDuration >= 1.5 && activeAudioClips.length > 0
-          ? await loudnessChain(ffmpegArgs.slice(1), [...filterParts.slice(audioStart), `${mix}[mixm]`].join(';'))
+          ? await loudnessChain(ffmpegArgs.slice(1), [...filterParts.slice(audioStart), `${mix}[mixm]`].join(';'), signal)
           : '';
       filterParts.push(`${mix}${norm}[aout]`);
     }
@@ -1006,6 +1026,7 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
       resolution: `${W}x${H}`,
     });
 
+    checkCancelled();
     await runFfmpegWithProgress(jobId, ffmpegArgs, totalDuration, 10 * 60 * 1000);
     checkCancelled();
 
@@ -1130,6 +1151,7 @@ async function executeRenderJob(jobRow: RenderJobRow): Promise<void> {
   } finally {
     cancelledJobs.delete(jobId);
     activeProcesses.delete(jobId);
+    jobAborts.delete(jobId);
     try {
       fs.rmSync(workDir, { recursive: true, force: true });
     } catch {

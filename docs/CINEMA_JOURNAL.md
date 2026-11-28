@@ -313,3 +313,9 @@
 - Finding tests `npx vitest run tests/gates/k1_1.test.ts tests/gates/k1_2.test.ts tests/holdout/k1_beats.holdout.test.ts`: RED 15/17 + holdout 2/2; G10 ×2 green on correct code, bite proven by mutation. tsc 0.
 - New failure mode: upload dedups identical content (returns 200 + existing asset) — fixtures in one test need distinct bytes.
 - Next: fix G7 → G1 → G4 → G5 → G6 → G9 → G11 → G12 → G3; then escalate G2/G8/G13 (design).
+
+## 2026-11-28T01:47Z · tick 58 · K1
+- Fixes G7 G1 G4 G5 G6 G9 G11 G12 G3: `npx vitest run tests/gates/k1_1.test.ts tests/gates/k1_2.test.ts tests/holdout/k1_beats.holdout.test.ts` GREEN 17/17 + 2/2 · R7 gate + holdout green · full suite 30 files / 138 tests 412 s · tsc 0 · gate-guard clean.
+- New failure mode: gen/worker temp rmSync EPERM in `finally` (Windows handle after aborted child) → unhandled rejection fails the run with every test green; now best-effort + retries. Also: scripted edits must handle CRLF sources.
+- ESCALATE K1: G2 (shot count/length spec contradiction + caption count), G8 (wire watermark/ramp/face moves/inserts into fight edit), G13 (continuity-fail policy). Convening 2 after rulings.
+- Next: K2 convening 2 (D3 approved).

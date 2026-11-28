@@ -36,15 +36,16 @@ export function faceTrackCommand(video: string): { cmd: string; args: string[] }
 }
 
 // MediaPipe runs out-of-process (scripts/face_track.py); results are cached next to the source file.
-export async function trackFaces(video: string, cacheFile?: string): Promise<FaceTrack> {
+export async function trackFaces(video: string, cacheFile?: string, signal?: AbortSignal): Promise<FaceTrack> {
   if (cacheFile && fs.existsSync(cacheFile)) return JSON.parse(fs.readFileSync(cacheFile, 'utf8')) as FaceTrack;
   if (!fs.existsSync(MODEL)) throw new Error(`Face tracking model missing: ${MODEL}`);
   const { cmd, args } = faceTrackCommand(video);
   let stdout: string;
   try {
-    ({ stdout } = await execFileAsync(cmd, args, { maxBuffer: 1 << 26 }));
+    ({ stdout } = await execFileAsync(cmd, args, { maxBuffer: 1 << 26, signal }));
   } catch (err) {
     const e = err as NodeJS.ErrnoException & { stderr?: string };
+    if (signal?.aborted) throw err;
     if (e.code === 'ENOENT') {
       throw new Error(`Python not found for face tracking: ${cmd} (set FACE_TRACK_PYTHON or create .venv with mediapipe).`);
     }
