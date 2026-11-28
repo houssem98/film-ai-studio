@@ -63,7 +63,10 @@ function enqueueWithinCap(req: AuthenticatedRequest, res: Response, projectId: s
   const spend = spendCap(req.user!.id, specs);
   if (!spend.allowed) {
     res.status(402).json({
-      error: `Generation spend cap reached: $${spend.spentUsd.toFixed(2)} spent + $${spend.requestUsd.toFixed(2)} requested > $${spend.capUsd.toFixed(2)} cap.`,
+      error:
+        spend.scope === 'total'
+          ? 'Studio-wide generation spend cap reached.'
+          : `Generation spend cap reached: $${spend.spentUsd.toFixed(2)} spent + $${spend.requestUsd.toFixed(2)} requested > $${spend.capUsd.toFixed(2)} cap.`,
       ...spend,
     });
     return;

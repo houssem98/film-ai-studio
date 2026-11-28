@@ -19,11 +19,13 @@ export interface AppConfig {
   geminiApiKey: string;
   generationProvider: string;
   generationSpendCapUsd: number;
+  generationTotalSpendCapUsd: number;
   upscaleProvider: 'none' | 'realesrgan';
   realEsrganBin: string;
 }
 
 const spendCap = Number(process.env.GENERATION_SPEND_CAP_USD || 0);
+const totalSpendCap = Number(process.env.GENERATION_TOTAL_SPEND_CAP_USD || 0);
 
 function resolveDataDir(): string {
   const configured = process.env.FRAMEFORGE_DATA_DIR?.trim();
@@ -55,6 +57,8 @@ export const config: AppConfig = {
   generationProvider: process.env.GENERATION_PROVIDER?.trim() || 'mock',
   // Per-owner lifetime generation spend; invalid or unset → $0 (only free providers run).
   generationSpendCapUsd: Number.isFinite(spendCap) && spendCap > 0 ? spendCap : 0,
+  // All-owner lifetime generation spend, so new identities add no headroom; unset → equals the per-owner cap.
+  generationTotalSpendCapUsd: Number.isFinite(totalSpendCap) && totalSpendCap > 0 ? totalSpendCap : 0,
   upscaleProvider: process.env.UPSCALE_PROVIDER?.trim() === 'realesrgan' ? 'realesrgan' : 'none',
   realEsrganBin: process.env.REALESRGAN_BIN?.trim() || 'realesrgan-ncnn-vulkan',
 };

@@ -45,11 +45,16 @@ export function spendCap(ownerId: string, shots: GenSpec[]) {
   const provider = activeGenerationProvider();
   const rate = provider?.costPerSecondUsd ?? Infinity;
   const requestUsd = shots.reduce((s, x) => s + billedSeconds(provider, x), 0) * rate;
-  const { spent } = getDb()
-    .prepare(`SELECT COALESCE(SUM(cost_usd), 0) AS spent FROM generation_spend WHERE owner_id = ?`)
-    .get(ownerId) as { spent: number };
+  const { spent, total } = getDb()
+    .prepare(
+      `SELECT COALESCE(SUM(CASE WHEN owner_id = ? THEN cost_usd END), 0) AS spent, COALESCE(SUM(cost_usd), 0) AS total FROM generation_spend`,
+    )
+    .get(ownerId) as { spent: number; total: number };
   const capUsd = config.generationSpendCapUsd;
-  return { allowed: spent + requestUsd <= capUsd + 1e-9, spentUsd: spent, requestUsd, capUsd };
+  const totalCapUsd = config.generationTotalSpendCapUsd || capUsd;
+  const ownerOk = spent + requestUsd <= capUsd + 1e-9;
+  const totalOk = total + requestUsd <= totalCapUsd + 1e-9;
+  return { allowed: requestUsd <= 0 || (ownerOk && totalOk), scope: ownerOk ? 'total' : 'owner', spentUsd: spent, requestUsd, capUsd };
 }
 
 export function activeJobCount(ownerId: string): number {

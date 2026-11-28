@@ -66,6 +66,7 @@ describe('G6 spend cap', () => {
     worker.initGenerationWorker();
     config.generationProvider = 'paid';
     config.generationSpendCapUsd = 5;
+    config.generationTotalSpendCapUsd = 10; // K2-D3: total defaults to the per-owner cap; raise it so the per-owner bound is what binds.
 
     server = createApiApp().listen(0, '127.0.0.1');
     await new Promise((r) => server.once('listening', r));
@@ -91,6 +92,7 @@ describe('G6 spend cap', () => {
     const { config } = await import('../../server/config.ts');
     config.generationProvider = 'mock';
     config.generationSpendCapUsd = 0;
+    config.generationTotalSpendCapUsd = 0;
     if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
     (await import('../../server/services/gen/worker.ts')).stopGenerationWorker();
     (await import('../../server/db.ts')).closeDb();
