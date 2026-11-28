@@ -33,6 +33,20 @@ function findVideo(outputs: Record<string, Record<string, unknown>>): OutputFile
   }
 }
 
+// An abandoned prompt keeps the rented GPU busy: drop it from the queue, and interrupt it only if it is the one
+// running (a bare /interrupt would kill whatever runs). Best-effort: the job is already failing.
+async function stopPrompt(baseUrl: string, promptId: string): Promise<void> {
+  const post = (p: string, body: unknown) =>
+    fetch(`${baseUrl}${p}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  try {
+    const q = (await (await fetch(`${baseUrl}/queue`)).json()) as { queue_running?: unknown[][] };
+    if (q.queue_running?.some((e) => e[1] === promptId)) await post('/interrupt', { prompt_id: promptId });
+    await post('/queue', { delete: [promptId] });
+  } catch {
+    // ComfyUI unreachable: nothing more to do.
+  }
+}
+
 // ComfyUI runs as a separate HTTP service (GPL-3.0; never linked or bundled).
 export function createComfyProvider({
   baseUrl,
@@ -90,12 +104,17 @@ export function createComfyProvider({
 
       type History = { status?: { status_str?: string; messages?: unknown }; outputs?: Record<string, Record<string, unknown>> };
       let entry: History | undefined;
-      for (;;) {
-        if (signal?.aborted) throw new Error('Generation cancelled');
-        if (Date.now() > deadline) throw new Error(`ComfyUI job timed out after ${Math.round(timeoutMs / 1000)} s.`);
-        entry = ((await (await call(`/history/${queued.prompt_id}`)).json()) as Record<string, History>)[queued.prompt_id];
-        if (entry) break;
-        await new Promise((r) => setTimeout(r, pollMs));
+      try {
+        for (;;) {
+          if (signal?.aborted) throw new Error('Generation cancelled');
+          if (Date.now() > deadline) throw new Error(`ComfyUI job timed out after ${Math.round(timeoutMs / 1000)} s.`);
+          entry = ((await (await call(`/history/${queued.prompt_id}`)).json()) as Record<string, History>)[queued.prompt_id];
+          if (entry) break;
+          await new Promise((r) => setTimeout(r, pollMs));
+        }
+      } catch (err) {
+        await stopPrompt(baseUrl, queued.prompt_id);
+        throw err;
       }
       if (entry.status?.status_str === 'error') {
         throw new Error(`ComfyUI execution failed: ${JSON.stringify(entry.status.messages ?? '').slice(0, 500)}`);

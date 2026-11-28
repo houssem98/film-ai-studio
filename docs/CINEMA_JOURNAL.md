@@ -319,3 +319,11 @@
 - New failure mode: gen/worker temp rmSync EPERM in `finally` (Windows handle after aborted child) → unhandled rejection fails the run with every test green; now best-effort + retries. Also: scripted edits must handle CRLF sources.
 - ESCALATE K1: G2 (shot count/length spec contradiction + caption count), G8 (wire watermark/ramp/face moves/inserts into fight edit), G13 (continuity-fail policy). Convening 2 after rulings.
 - Next: K2 convening 2 (D3 approved).
+
+## 2026-11-28T02:02Z · tick 59 · K2
+- D3 finding test `npx vitest run tests/gates/k2_2.test.ts` red at 4d703ec (`202,1,1` vs `402,0,0`) → commit 3136876; fix 6c1e61e: spendCap also bounds all-owner total (`GENERATION_TOTAL_SPEND_CAP_USD`, unset → per-owner cap); $0 requests always allowed; G6 setup raises total cap so its per-owner assert still binds (setup only, no expect touched). Full suite 31 files / 139 tests 431 s · tsc 0 · gate-guard clean.
+- New failure mode: a total cap below committed spend 402'd free `mock` jobs (k2_1 D4–D7 red) → requestUsd ≤ 0 short-circuits.
+- Convening 2 on base 80b16e5 .. head 6c1e61e: raised 10 → 7 CONFIRMED / 3 REJECTED → groups A, B major; C, D minor. `CHAIR: fail` (no RECONVENE; 2nd of 2). Seats share the maker's model (reduced independence).
+- Finding tests `npx vitest run tests/gates/k2_3.test.ts` (0034a8e): A, C red; B ×2, D ×2 gate-growth, bite proven by 5 mutations. C fixed (ComfyUI `stopPrompt`: queue delete + targeted interrupt). Full suite 32 files / 145 tests, only k2_3 A red · tsc 0 · gate-guard clean.
+- ESCALATE K2: group A — paid submits retried on 5xx but charged once; rule (a) charge every attempt, (b) amend G5 to 429-only retry, or (c) re-send only on proof of non-acceptance. D3 `approved:` moved to `note:` (verbatim) so K2 waits on the new ruling.
+- Blocked on human: R10, R12, H1, K1, K2, S1, S2 (K3 behind R12). No `next:` → loop stops.

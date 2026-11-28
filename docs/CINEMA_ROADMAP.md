@@ -77,7 +77,7 @@ flowchart TD
   end
   subgraph K["Councils — independent review before every human gate (protocol: docs/CINEMA_COUNCIL.md)"]
     K1["K1 · Council: render engine before ref-parity review ⚑"]:::human
-    K2["K2 · Council: generation gateway before real spend ⚑"]:::next
+    K2["K2 · Council: generation gateway before real spend ⚑"]:::human
     K3["K3 · Council: full product before ship"]:::todo
   end
   subgraph S["Ship"]
@@ -256,9 +256,9 @@ flowchart TD
 - [ ] K2 · Council: generation gateway before real spend · deps: G4, G5, G6 · gate: `npx tsc --noEmit && npx vitest run`
   - files: docs/councils/K2.md#VERDICT: pass
   - assert: diff base = K1 head..HEAD; spend paths and the mock default attacked first; every confirmed finding has a test that was red and is now green; ≤ 2 convenings
-  - esc: K2 finding D3 (docs/councils/K2.md) — bound total spend across identities before any paid provider: pick a global all-owner cap and/or gate POST /api/auth/switch (no session for an existing email, no free account minting); then convening 2
+  - esc: K2 convening 2 group A (docs/councils/K2.md) — paid submits (ComfyUI POST /prompt, Veo generateVideos) are retried on 5xx but charged once, so real spend can exceed the cap: (a) keep 5xx retry and charge + cap-check every attempt, (b) amend G5's pre-registered "stub 500 → retried then failed" so paid submits retry only on 429 (gate change), or (c) re-send only after proof the earlier attempt was not accepted. Both convenings used; after the fix, VERDICT: pass once every k2_* finding test is green
   - state: escalated
-  - approved: 2026-11-27 user "complete everything" → D3: global all-owner cap (cap check sums generation_spend across every owner, so new identities add no headroom); /auth/switch model unchanged for now (local-studio auth, out of gateway scope; revisit before multi-user deploy). Then convening 2
+  - note: D3 escalation closed by 6c1e61e under the earlier approval, kept verbatim — "approved: 2026-11-27 user "complete everything" → D3: global all-owner cap (cap check sums generation_spend across every owner, so new identities add no headroom); /auth/switch model unchanged for now (local-studio auth, out of gateway scope; revisit before multi-user deploy). Then convening 2"
 - [ ] K3 · Council: full product before ship · deps: D2, C2, R12, R13 · gate: `npx tsc --noEmit && npx vitest run`
   - files: docs/councils/K3.md#VERDICT: pass
   - assert: diff base = K2 head..HEAD; every confirmed finding has a test that was red and is now green; ≤ 2 convenings
