@@ -10,3 +10,7 @@ coverage/
 
 # R11 face tracking: project-local python env
 .venv/
+
+# tool caches
+.serena/
+.vitest/
